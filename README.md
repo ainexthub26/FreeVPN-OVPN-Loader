@@ -1,3 +1,57 @@
+# 🛡️ FreeVPN - OVPN Loader
+
+**A modded version of [FreeVPN](https://github.com/tohidmalik002/FreeVPN) by [@tohidmalik002](https://github.com/tohidmalik002), modded by [@ainexthub26](https://github.com/ainexthub26).**
+On top of the free VPN Gate server list, it lets you **import your own `.ovpn` profiles** and keep them in a
+**My Servers** tab, stored encrypted on your PC.
+
+**[Download the mod for Windows](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)** · [What this mod adds](#what-this-mod-adds) · [Install the mod](#install-the-mod)
+
+![FreeVPN - OVPN Loader: VPN Gate servers, My Servers tab and Import .ovpn button](docs/screenshot-mod.png)
+
+License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upstream `28ee69b` (v0.2.0)
+
+## What this mod adds
+
+- **Import .ovpn**: load any OpenVPN profile. Before it is saved, every directive is checked
+  against a strict allowlist ([SUPPORTED_PROFILES.md](SUPPORTED_PROFILES.md)), so a profile can't run
+  scripts or load external files.
+- **My Servers** tab: your imported profiles, with connect, rename and delete.
+- **Encrypted storage**: profiles are encrypted with Windows DPAPI (Electron `safeStorage`). If encryption
+  isn't available, nothing is saved.
+- **Username/password profiles**: credentials are asked for when you connect, never saved or logged.
+- **Country status**: shows the exit country and IP for your own profiles too.
+- **Hardening**: temporary config/auth files are ACL-protected and deleted on disconnect, and IPC only
+  accepts calls from the app's own window.
+- **Own identity**: its own name, app ID and settings folder (`%APPDATA%\FreeVPN Ovpn Loader`), so it runs
+  side by side with the original FreeVPN. One taskbar icon (AppUserModelID `FreeVPN.OVPNLoader`).
+- Everything from the original stays: VPN Gate list, Fastest, per-app split tunnel and the tray icon.
+
+## Install the mod
+
+1. Install **OpenVPN Community** from [openvpn.net/community-downloads](https://openvpn.net/community-downloads/)
+   with the default options. It provides the VPN engine and network driver, and the app needs it,
+   just like the original.
+2. Download `FreeVPN-OVPN-Loader-1.0.2-win-x64.zip` from [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest).
+3. Right-click the zip, choose **Extract All…**, and pick a folder, e.g. `C:\Program Files\FreeVPN - OVPN Loader`.
+4. Open `FreeVPN - OVPN Loader.exe` and click **Yes** at the admin prompt (OpenVPN needs admin rights).
+5. Pick a VPN Gate server and click **Connect**, or click **Import .ovpn** to add your own profile.
+
+Nothing else needs downloading: the zip includes the app with its runtime.
+
+## Build the mod from source
+
+```
+npm ci
+npm test          # build + unit tests (some engine tests are Windows-only)
+npm run dist:win  # portable zip in release/1.0.2/
+```
+
+Development notes and test reports for this mod are in [docs/dev-notes/](docs/dev-notes/).
+
+---
+
+*Everything below is the original FreeVPN README by @tohidmalik002.*
+
 # 🛡️ FreeVPN
 
 **A free VPN app for Windows 10 and 11.** Pick a country and connect in one click, or send only

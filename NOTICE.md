@@ -1,4 +1,6 @@
-# FreeVPN Ovpn Loader
+# FreeVPN - OVPN Loader
+
+Modified by @ainexthub26 (https://github.com/ainexthub26).
 
 Based on FreeVPN by tohidmalik002: https://github.com/tohidmalik002/FreeVPN
 Upstream revision: 28ee69bf1b17fe89225272b20952c3cdd3671e94 (version 0.2.0).
