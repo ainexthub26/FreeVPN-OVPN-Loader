@@ -1,0 +1,52 @@
+FreeVPN - OVPN Loader {VERSION} (mod of FreeVPN)
+=============================================
+Original app: FreeVPN by @tohidmalik002 - https://github.com/tohidmalik002/FreeVPN
+Modded by:    @ainexthub26               - https://github.com/ainexthub26/FreeVPN-OVPN-Loader
+License:      GPL-2.0 (see LICENSE.txt). Source code: https://github.com/ainexthub26/FreeVPN-OVPN-Loader
+
+WHAT IT IS
+A free VPN app for Windows 10/11. Connect to free public VPN Gate servers in one
+click, or import your own .ovpn profiles (tab "My Servers", stored encrypted on
+your PC). Per-app split tunneling ("VPN for chosen apps only") is included.
+The OpenVPN engine is included in this package, so there's nothing else to download.
+
+WARNING: VPN Gate servers are run by volunteers. Don't use them for banking,
+logins or anything sensitive.
+
+INSTALL
+ 1. Right-click the zip -> Properties -> tick "Unblock" -> OK (fewer Windows warnings).
+ 2. Right-click the zip -> "Extract All..." and pick a folder,
+    e.g. C:\Program Files\FreeVPN - OVPN Loader
+ 3. Optional: right-click "FreeVPN - OVPN Loader.exe" -> Send to -> Desktop (create shortcut).
+
+WINDOWS WARNINGS ON FIRST RUN (expected)
+ The app isn't digitally signed yet, so Windows may ask once:
+ - "Windows protected your PC" (SmartScreen): click "More info", then "Run anyway".
+ - "Open File - Security Warning ... Unknown Publisher": click "Run". Untick
+   "Always ask before opening this file" so it won't ask again.
+ Only download from https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases
+
+FIRST RUN
+ 1. Double-click "FreeVPN - OVPN Loader.exe" and click Yes at the admin prompt.
+ 2. If OpenVPN isn't on this PC yet, a banner says so: click "Install OpenVPN".
+    It installs the included OpenVPN {OPENVPN} engine and its network drivers
+    (about a minute, no extra windows). Already have OpenVPN Community? It is used as is.
+ 3. Click "Got it" on the privacy notice.
+ 4. VPN Gate tab: pick a server and click Connect (or click "Fastest").
+ 5. Your own server: click "Import .ovpn", choose the file, and it appears under
+    "My Servers". If the profile needs a username/password, you'll be asked when
+    connecting; credentials are never saved.
+ 6. Disconnect: the "Disconnect" button, or the tray icon near the clock.
+ 7. Quit: tray icon -> right-click -> Quit.
+
+UNINSTALL
+ Quit the app and delete the folder. Saved profiles live in
+ %APPDATA%\FreeVPN Ovpn Loader (delete it too if you want them gone).
+ OpenVPN itself is removed in Windows Settings -> Apps -> "OpenVPN ...".
+
+Settings and profiles are kept when you replace the folder with a newer version.
+
+THIRD-PARTY SOFTWARE
+ openvpn-msi\OpenVPN-{OPENVPN}-I*-amd64.msi (inside resources\) is the official,
+ unmodified OpenVPN Community installer by OpenVPN Inc., licensed GPL-2.0.
+ Source: https://github.com/OpenVPN/openvpn and https://openvpn.net/community-downloads/

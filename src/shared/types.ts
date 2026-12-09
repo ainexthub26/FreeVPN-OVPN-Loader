@@ -47,4 +47,12 @@ export interface EnvInfo {
   isAdmin: boolean;
   openvpn: OpenVpnInfo;
   proxifyre: { found: boolean; path?: string }; // per-app routing engine
+  /** OpenVPN version of the installer bundled with the app, if any (one-click install). */
+  openvpnInstaller?: { version?: string };
+}
+
+export interface OpenVpnInstallResult {
+  ok: boolean;
+  rebootRequired?: boolean;
+  message: string;
 }

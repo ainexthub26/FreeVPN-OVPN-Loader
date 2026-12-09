@@ -24,17 +24,22 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
   accepts calls from the app's own window.
 - **Own identity**: its own name, app ID and settings folder (`%APPDATA%\FreeVPN Ovpn Loader`), so it runs
   side by side with the original FreeVPN. One taskbar icon (AppUserModelID `FreeVPN.OVPNLoader`).
+- **OpenVPN included** (1.0.3+): one-click **Install OpenVPN** sets up the bundled official OpenVPN Community
+  engine and drivers, so there's nothing to download separately.
 - Everything from the original stays: VPN Gate list, Fastest, per-app split tunnel and the tray icon.
 
 ## Install the mod
 
-1. Install **OpenVPN Community** from [openvpn.net/community-downloads](https://openvpn.net/community-downloads/)
-   with the default options. It provides the VPN engine and network driver, and the app needs it,
-   just like the original.
-2. Download `FreeVPN-OVPN-Loader-1.0.2-win-x64.zip` from [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest).
-3. Right-click the zip, choose **Extract All…**, and pick a folder, e.g. `C:\Program Files\FreeVPN - OVPN Loader`.
-4. Open `FreeVPN - OVPN Loader.exe` and click **Yes** at the admin prompt (OpenVPN needs admin rights).
+1. Download `FreeVPN-OVPN-Loader-<version>-win-x64.zip` from [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest).
+2. Right-click the zip, choose **Extract All…**, and pick a folder, e.g. `C:\Program Files\FreeVPN - OVPN Loader`.
+3. Open `FreeVPN - OVPN Loader.exe` and click **Yes** at the admin prompt (OpenVPN needs admin rights).
+4. **First time only:** if OpenVPN isn't on your PC yet, click **Install OpenVPN** in the banner. The app installs
+   the bundled official OpenVPN Community engine with its network drivers (win-dco and tap-windows6), silently,
+   in about a minute. It checks the installer's OpenVPN Inc. signature first. An existing OpenVPN Community
+   install is used as is.
 5. Pick a VPN Gate server and click **Connect**, or click **Import .ovpn** to add your own profile.
+
+Nothing else needs downloading: since 1.0.3 the zip includes the app, its runtime and the OpenVPN installer.
 
 ### Windows warnings on first run
 
@@ -51,14 +56,20 @@ Windows then won't warn you about the extracted files.
 Only download the zip from this repository's [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)
 page. Each release lists the zip's SHA256 so you can check it (PowerShell: `Get-FileHash <zip>`).
 
-Nothing else needs downloading: the zip includes the app with its runtime.
-
 ## Build the mod from source
+
+Releases are built by GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)): run the
+workflow by hand for a test build, or push a `v*` tag to get a draft release with the zip and its SHA256.
+The workflow downloads the official OpenVPN MSI, verifies its OpenVPN Inc. signature and MSI features, and
+bundles it.
+
+Locally:
 
 ```
 npm ci
 npm test          # build + unit tests (some engine tests are Windows-only)
-npm run dist:win  # portable zip in release/1.0.2/
+# put the official OpenVPN-<version>-I00x-amd64.msi into vendor/openvpn-msi/ (optional, for one-click install)
+npm run dist:win  # app folder in release/win-unpacked/
 ```
 
 Development notes and test reports for this mod are in [docs/dev-notes/](docs/dev-notes/).

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fetchServers } from './vpngate';
 import { OpenVpnManager, locateOpenVpn, isAdmin } from './openvpn';
+import { bundledMsiDir, findBundledMsi, installBundledOpenVpn, msiVersion } from './openvpnInstall';
 import { shieldPng } from './icon';
 import {
   listRunningApps,
@@ -14,7 +15,7 @@ import {
 import { SplitProxy } from './splitProxy';
 import { ProxifyreManager, locateProxifyre } from './proxifyre';
 import { LinuxSplitTunnel } from './linuxSplit';
-import { EnvInfo, VpnPhase, VpnServer, VpnStatus } from '../shared/types';
+import { EnvInfo, OpenVpnInstallResult, VpnPhase, VpnServer, VpnStatus } from '../shared/types';
 import { VpnCredentials } from '../shared/types';
 import { ProfileStore } from './profiles';
 import { MAX_PROFILE_BYTES } from './ovpnProfile';
@@ -49,6 +50,18 @@ const vpn = new OpenVpnManager();
 // namespace — see that file for why. Both paths are opt-in only; with the
 // toggle off, connect is byte-for-byte the plain whole-device VPN.
 const splitProxy = new SplitProxy((line) => win?.webContents.send('vpn:log', line));
+
+/** Sends a line to the in-app connection log. */
+function broadcastLog(line: string): void {
+  win?.webContents.send('vpn:log', line);
+}
+
+/** Version of the OpenVPN installer bundled with this package, if any. */
+function bundledInstaller(): EnvInfo['openvpnInstaller'] {
+  if (process.platform !== 'win32') return undefined;
+  const msi = findBundledMsi(bundledMsiDir(APP_ROOT, app.isPackaged));
+  return msi ? { version: msiVersion(msi) } : undefined;
+}
 const proxifyre = new ProxifyreManager();
 const linuxSplit = new LinuxSplitTunnel(path.join(APP_ROOT, 'scripts'), (line) =>
   win?.webContents.send('vpn:log', line),
@@ -266,7 +279,27 @@ function registerIpc(): void {
       isAdmin: await isAdmin(),
       openvpn: locateOpenVpn(APP_ROOT),
       proxifyre: locateProxifyre(APP_ROOT),
+      openvpnInstaller: bundledInstaller(),
     };
+  });
+
+  let openvpnInstalling=false;
+  handle('openvpn:install', async (): Promise<OpenVpnInstallResult> => {
+    if(process.platform!=='win32') return {ok:false,message:'One-click OpenVPN installation is only available on Windows.'};
+    if(openvpnInstalling) return {ok:false,message:'The OpenVPN installation is already running.'};
+    if(locateOpenVpn(APP_ROOT).found) return {ok:true,message:'OpenVPN is already installed.'};
+    const msi=findBundledMsi(bundledMsiDir(APP_ROOT,app.isPackaged));
+    if(!msi) return {ok:false,message:'This package does not include the OpenVPN installer. Download OpenVPN Community from openvpn.net.'};
+    if(!(await isAdmin())) return {ok:false,message:'Installing OpenVPN needs administrator rights. Relaunch as admin first.'};
+    openvpnInstalling=true;
+    try {
+      const logPath=path.join(app.getPath('userData'),'logs','openvpn-install.log');
+      broadcastLog(`[setup] Installing OpenVPN ${msiVersion(msi)??''} (engine + drivers)…`);
+      const result=await installBundledOpenVpn(msi,logPath);
+      if(result.ok && !locateOpenVpn(APP_ROOT).found) return {ok:false,message:'The installer finished, but openvpn.exe was not found. See the log: '+logPath};
+      broadcastLog(`[setup] ${result.message}${result.ok?'':' Log: '+logPath}`);
+      return result;
+    } finally {openvpnInstalling=false;}
   });
 
   handle('vpn:list', async () => {

@@ -45,6 +45,13 @@ export interface EnvInfo {
   isAdmin: boolean;
   openvpn: OpenVpnInfo;
   proxifyre: { found: boolean; path?: string };
+  openvpnInstaller?: { version?: string };
+}
+
+export interface OpenVpnInstallResult {
+  ok: boolean;
+  rebootRequired?: boolean;
+  message: string;
 }
 
 export interface AppEntry {
@@ -67,6 +74,7 @@ declare global {
       connectImported(id:string,credentials?:VpnCredentials):Promise<void>;
       disconnect(): Promise<void>;
       getStatus(): Promise<VpnStatus>;
+      installOpenVpn(): Promise<OpenVpnInstallResult>;
       relaunchAsAdmin(): Promise<void>;
       runSetup(): Promise<void>;
       openExternal(url: string): Promise<void>;

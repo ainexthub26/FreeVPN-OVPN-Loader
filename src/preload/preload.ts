@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { EnvInfo, VpnServer, VpnStatus, ImportedProfile, VpnCredentials } from '../shared/types';
+import { EnvInfo, VpnServer, VpnStatus, ImportedProfile, VpnCredentials, OpenVpnInstallResult } from '../shared/types';
 
 interface AppEntry {
   name: string;
@@ -21,6 +21,7 @@ const api = {
   connectImported: (id:string,credentials?:VpnCredentials):Promise<void> => ipcRenderer.invoke('profiles:connect',id,credentials),
   disconnect: (): Promise<void> => ipcRenderer.invoke('vpn:disconnect'),
   getStatus: (): Promise<VpnStatus> => ipcRenderer.invoke('vpn:status'),
+  installOpenVpn: (): Promise<OpenVpnInstallResult> => ipcRenderer.invoke('openvpn:install'),
   relaunchAsAdmin: (): Promise<void> => ipcRenderer.invoke('app:relaunch-admin'),
   runSetup: (): Promise<void> => ipcRenderer.invoke('app:run-setup'),
   openExternal: (url: string): Promise<void> =>

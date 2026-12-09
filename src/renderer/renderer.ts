@@ -88,14 +88,46 @@ async function refreshEnv(): Promise<void> {
 
   if (!env.openvpn.found) {
     banner.classList.add('error');
-    banner.innerHTML =
-      '<span>⚠️ <b>OpenVPN Community not found.</b> This app needs openvpn.exe to connect. ' +
-      'It installs alongside your work OpenVPN Connect without affecting it.</span>' +
-      '<span class="banner-actions">' +
-      '<button class="btn btn-sm" id="getOpenVpn">Download OpenVPN</button></span>';
-    banner.classList.remove('hidden');
-    $('getOpenVpn').onclick = () =>
-      api.openExternal('https://openvpn.net/community-downloads/');
+    if (env.openvpnInstaller) {
+      // One-click install of the OpenVPN engine + drivers bundled with the app.
+      const ver = env.openvpnInstaller.version ? ' ' + env.openvpnInstaller.version : '';
+      banner.innerHTML =
+        '<span>⚠️ <b>OpenVPN is not installed yet.</b> This app needs the free OpenVPN Community engine ' +
+        `(included${ver}). It installs alongside OpenVPN Connect without affecting it.</span>` +
+        '<span class="banner-actions">' +
+        '<button class="btn btn-sm btn-primary" id="installOpenVpn">Install OpenVPN</button></span>';
+      banner.classList.remove('hidden');
+      const btn = $<HTMLButtonElement>('installOpenVpn');
+      btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = 'Installing… (about a minute)';
+        try {
+          const r = await api.installOpenVpn();
+          appendLog(`\n[setup] ${r.message}`);
+          if (!r.ok) {
+            btn.disabled = false;
+            btn.textContent = 'Try again';
+            alert(r.message);
+            return;
+          }
+          if (r.rebootRequired) alert(r.message + ' You can usually connect right away; if not, restart Windows.');
+          await refreshEnv();
+        } catch (e) {
+          btn.disabled = false;
+          btn.textContent = 'Try again';
+          appendLog(`\n[setup] ${(e as Error).message}`);
+        }
+      };
+    } else {
+      banner.innerHTML =
+        '<span>⚠️ <b>OpenVPN Community not found.</b> This app needs openvpn.exe to connect. ' +
+        'It installs alongside your work OpenVPN Connect without affecting it.</span>' +
+        '<span class="banner-actions">' +
+        '<button class="btn btn-sm" id="getOpenVpn">Download OpenVPN</button></span>';
+      banner.classList.remove('hidden');
+      $('getOpenVpn').onclick = () =>
+        api.openExternal('https://openvpn.net/community-downloads/');
+    }
     return;
   }
 

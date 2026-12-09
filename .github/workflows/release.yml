@@ -1,0 +1,116 @@
+# Builds the Windows release of FreeVPN - OVPN Loader from this repository.
+#  - Run it by hand (Actions -> "Build release" -> Run workflow) for a test build: the zip is
+#    attached to the run as an artifact.
+#  - Push a tag like v1.0.3: the same build, plus a DRAFT GitHub release with the zip and its
+#    SHA256. Nothing is public until the maintainer reviews the draft and publishes it.
+name: Build release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  # Official OpenVPN Community installer bundled into the package (one-click install in the app).
+  OPENVPN_VERSION: '2.7.10'
+  OPENVPN_MSI: 'OpenVPN-2.7.10-I001-amd64.msi'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "Tag $env:GITHUB_REF_NAME does not match package.json version $v"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Get the OpenVPN installer and verify it
+        shell: pwsh
+        run: |
+          $dir = 'vendor/openvpn-msi'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $msi = Join-Path $dir $env:OPENVPN_MSI
+          Invoke-WebRequest -Uri "https://swupdate.openvpn.org/community/releases/$env:OPENVPN_MSI" -OutFile $msi
+          $msi = (Resolve-Path $msi).Path
+
+          # 1) Authenticode: must be a valid signature by OpenVPN Inc.
+          $sig = Get-AuthenticodeSignature -LiteralPath $msi
+          Write-Host "Signature: $($sig.Status) / $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'OpenVPN Inc') {
+            throw 'The OpenVPN MSI is not validly signed by OpenVPN Inc.'
+          }
+
+          # 2) The features the app installs (src/main/openvpnInstall.ts) must exist in the MSI.
+          $wi = New-Object -ComObject WindowsInstaller.Installer
+          $db = $wi.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $wi, @($msi, 0))
+          $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @('SELECT `Feature` FROM `Feature`'))
+          [void]$view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+          $features = @()
+          while ($rec = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)) {
+            $features += $rec.GetType().InvokeMember('StringData', 'GetProperty', $null, $rec, 1)
+          }
+          [void]$view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
+          Write-Host "MSI features: $($features -join ', ')"
+          foreach ($f in 'OpenVPN', 'Drivers', 'Drivers.OvpnDco', 'Drivers.TAPWindows6') {
+            if ($features -notcontains $f) { throw "MSI feature '$f' not found" }
+          }
+          Write-Host "SHA256 $((Get-FileHash $msi -Algorithm SHA256).Hash.ToLower())  $env:OPENVPN_MSI"
+
+      - name: Build app
+        shell: pwsh
+        run: |
+          npm run build
+          npm run icon
+          npx electron-builder --win --x64 --publish never
+
+      # Code signing (SignPath Foundation) goes here once the project is approved:
+      # upload release/win-unpacked, submit a signing request, replace the exe with the signed one.
+
+      - name: Pack zip
+        id: pack
+        shell: pwsh
+        run: ./packaging/make-zip.ps1 -Version '${{ steps.ver.outputs.version }}' -OpenVpnVersion $env:OPENVPN_VERSION
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeVPN-OVPN-Loader-${{ steps.ver.outputs.version }}-win-x64
+          path: ${{ steps.pack.outputs.zip }}
+          compression-level: 0
+
+      - name: Release notes
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $n = Get-Content packaging/RELEASE_NOTES.md -Raw
+          $n = $n.Replace('{VERSION}', '${{ steps.ver.outputs.version }}').Replace('{OPENVPN}', $env:OPENVPN_VERSION).Replace('{SHA256}', '${{ steps.pack.outputs.sha256 }}')
+          Set-Content release-notes.md $n
+
+      - name: Draft GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: FreeVPN - OVPN Loader ${{ steps.ver.outputs.version }} (mod of FreeVPN)
+          body_path: release-notes.md
+          files: ${{ steps.pack.outputs.zip }}
