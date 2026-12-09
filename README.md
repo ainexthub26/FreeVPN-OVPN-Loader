@@ -30,7 +30,8 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
 
 ## Author & contact
 
-**Vladimir Curcin** ([@ainexthub26](https://github.com/ainexthub26)), freelancer: software, audio, video and music.
+**Vladimir Curcin** ([@ainexthub26](https://github.com/ainexthub26)), mechanical engineer working in applied AI;
+freelancer: software, AI integration, and audio/video editing for [YouTube](https://www.youtube.com/@SkrivenoZnanje_X).
 Open to collaboration. Email: **vladimir.curcin(at)gmail.com** (replace `(at)` with `@`).
 
 ## Install the mod
