@@ -20,9 +20,12 @@ export function privateDirectory(root:string):string {
   try {
     if(process.platform==='win32') {
       const literal=dir.replace(/'/g,"''");
-      const script=`$ErrorActionPreference='Stop'; $p='${literal}'; $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[System.Security.AccessControl.DirectorySecurity]::new(); $acl.SetOwner($sid); $acl.SetAccessRuleProtection($true,$false); $rule=[System.Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow'); $acl.AddAccessRule($rule); Set-Acl -LiteralPath $p -AclObject $acl; $check=Get-Acl -LiteralPath $p; if(-not $check.AreAccessRulesProtected){throw 'ACL not protected'}`;
+      // Owner change can be refused (e.g. Windows Server, where elevated admins create objects owned by
+      // the Administrators group). The owner step is best-effort; the protected DACL is mandatory.
+      // SetAccessControl persists only the sections each object modified.
+      const script=`$ErrorActionPreference='Stop'; $p='${literal}'; $d=Get-Item -LiteralPath $p; $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; try { $o=[System.Security.AccessControl.DirectorySecurity]::new(); $o.SetOwner($sid); $d.SetAccessControl($o) } catch {}; $acl=[System.Security.AccessControl.DirectorySecurity]::new(); $acl.SetAccessRuleProtection($true,$false); $rule=[System.Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow'); $acl.AddAccessRule($rule); $d.SetAccessControl($acl); $check=Get-Acl -LiteralPath $p; if(-not $check.AreAccessRulesProtected){throw 'ACL not protected'}; $rules=@($check.Access); if($rules.Count -ne 1 -or $rules[0].IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]) -ne $sid){throw 'unexpected ACL entries'}`;
       execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,stdio:'pipe'});
     } else fs.chmodSync(dir,0o700);
     return dir;
-  } catch { fs.rmSync(dir,{recursive:true,force:true}); throw new Error('Could not protect temporary OpenVPN files; connection cancelled.'); }
+  } catch(cause) { fs.rmSync(dir,{recursive:true,force:true}); const e=new Error('Could not protect temporary OpenVPN files; connection cancelled.'); (e as Error&{cause?:unknown}).cause=cause; throw e; }
 }
