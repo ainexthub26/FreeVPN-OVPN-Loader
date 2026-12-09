@@ -36,6 +36,21 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
 4. Open `FreeVPN - OVPN Loader.exe` and click **Yes** at the admin prompt (OpenVPN needs admin rights).
 5. Pick a VPN Gate server and click **Connect**, or click **Import .ovpn** to add your own profile.
 
+### Windows warnings on first run
+
+The app isn't digitally signed (code-signing certificates cost money, and the original FreeVPN isn't signed
+either), so Windows may warn you the first time. This is expected:
+
+- **"Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**.
+- **"Open File - Security Warning … Unknown Publisher"**: click **Run**. Untick *"Always ask before opening
+  this file"* so it doesn't ask again.
+
+**Tip:** before extracting, right-click the zip, choose **Properties**, tick **Unblock**, then click **OK**.
+Windows then won't warn you about the extracted files.
+
+Only download the zip from this repository's [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)
+page. Each release lists the zip's SHA256 so you can check it (PowerShell: `Get-FileHash <zip>`).
+
 Nothing else needs downloading: the zip includes the app with its runtime.
 
 ## Build the mod from source
