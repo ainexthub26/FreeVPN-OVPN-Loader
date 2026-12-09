@@ -4,7 +4,7 @@ cp.spawn=(exe,args,opts)=>{const p=new EventEmitter();p.stdout=new PassThrough()
 const original=Module._load;Module._load=function(n,p,...a){if(n==='./jobguard')return {guardChildProcess:()=>true};return original.call(this,n,p,...a);};
 const {OpenVpnManager}=require('../dist/main/openvpn');Module._load=original;
 test('stale session cleanup only removes owned session directories',()=>{
- const root=fs.mkdtempSync(path.join(__dirname,'../.cache/tests/stale-'));
+ fs.mkdirSync(path.join(__dirname,'../.cache/tests'),{recursive:true});const root=fs.mkdtempSync(path.join(__dirname,'../.cache/tests/stale-'));
  try{
   fs.mkdirSync(path.join(root,'session-old'));fs.writeFileSync(path.join(root,'session-old/auth.txt'),'synthetic-test-only');
   fs.writeFileSync(path.join(root,'unrelated.txt'),'keep');
@@ -15,7 +15,7 @@ test('stale session cleanup only removes owned session directories',()=>{
 const cfg=fs.readFileSync(path.join(__dirname,'fixtures/udp.ovpn'),'utf8')+'\nauth-user-pass\n';
 const server={id:'manual',hostName:'vpn.example.com',countryLong:'Unknown',countryShort:'',configBase64:Buffer.from(cfg).toString('base64')};
 test('existing manager protects temporary config/auth, never logs secrets, cleans on close, prevents overlapping spawns',async()=>{
- const dir=fs.mkdtempSync(path.join(__dirname,'../.cache/tests/engine-'));const manager=new OpenVpnManager();const logs=[];manager.on('log',l=>logs.push(l));
+ fs.mkdirSync(path.join(__dirname,'../.cache/tests'),{recursive:true});const dir=fs.mkdtempSync(path.join(__dirname,'../.cache/tests/engine-'));const manager=new OpenVpnManager();const logs=[];manager.on('log',l=>logs.push(l));
  try{
   await manager.connect(server,'fixture-openvpn.exe',{profileId:'saved-id',tempRoot:dir,credentials:{username:'alice-secret',password:'password-secret'}});
   assert.equal(calls.length,1);const c=calls[0];

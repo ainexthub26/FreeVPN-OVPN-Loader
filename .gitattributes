@@ -1,0 +1,2 @@
+# Keep test fixtures byte-exact on every OS (the parser tests expect LF line endings).
+tests/fixtures/** -text

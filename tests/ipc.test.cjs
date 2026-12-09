@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const Module=require('node:module');
 const fs=require('node:fs'); const path=require('node:path'); const {EventEmitter}=require('node:events');
-const dir=fs.mkdtempSync(path.join(__dirname,'../.cache/tests/ipc-'));
+fs.mkdirSync(path.join(__dirname,'../.cache/tests'),{recursive:true});const dir=fs.mkdtempSync(path.join(__dirname,'../.cache/tests/ipc-'));
 const config=fs.readFileSync(path.join(__dirname,'fixtures/udp.ovpn'),'utf8');
 const handlers=new Map(); const calls=[]; let picker={canceled:true,filePaths:[]}; let deletion=1;
 const paths={appData:dir}; let instance;
