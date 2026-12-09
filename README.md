@@ -28,6 +28,11 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
   engine and drivers, so there's nothing to download separately.
 - Everything from the original stays: VPN Gate list, Fastest, per-app split tunnel and the tray icon.
 
+## Author & contact
+
+**Vladimir Curcin** ([@ainexthub26](https://github.com/ainexthub26)), freelancer: software, audio, video and music.
+Open to collaboration. Email: **vladimir.curcin(at)gmail.com** (replace `(at)` with `@`).
+
 ## Install the mod
 
 1. Download `FreeVPN-OVPN-Loader-<version>-win-x64.zip` from [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest).

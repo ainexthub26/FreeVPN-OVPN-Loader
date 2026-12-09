@@ -4,6 +4,12 @@
   "description": "FreeVPN - OVPN Loader — VPN Gate and secure manual .ovpn profiles (mod of FreeVPN by tohidmalik002)",
   "main": "dist/main/main.js",
   "author": "tohidmalik002 (https://github.com/tohidmalik002)",
+  "contributors": [
+    {
+      "name": "Vladimir Curcin",
+      "url": "https://github.com/ainexthub26"
+    }
+  ],
   "license": "GPL-2.0",
   "homepage": "https://github.com/tohidmalik002/FreeVPN#readme",
   "repository": {
