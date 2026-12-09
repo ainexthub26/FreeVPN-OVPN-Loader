@@ -9,6 +9,7 @@
 import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { windowsPowerShellEnv } from './privateFiles';
 
 /** MSI features we install. Verified against the MSI's Feature table in CI. */
 export const MSI_FEATURES = ['OpenVPN', 'Drivers', 'Drivers.OvpnDco', 'Drivers.TAPWindows6'];
@@ -80,7 +81,7 @@ export function verifyMsiSignature(msiPath: string): Promise<{ ok: boolean; deta
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-      { windowsHide: true, env: { ...process.env, FREEVPN_MSI: msiPath }, timeout: 30_000 },
+      { windowsHide: true, env: windowsPowerShellEnv({ FREEVPN_MSI: msiPath }), timeout: 30_000 },
       (err, stdout) => {
         if (err) return resolve({ ok: false, detail: 'Could not check the installer signature.' });
         const [status, subject = ''] = String(stdout).trim().split('|');

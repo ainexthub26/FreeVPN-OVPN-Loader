@@ -44,3 +44,10 @@ test('msiexec exit codes map to clear results',()=>{
 test('signature check requires the OpenVPN Inc publisher',()=>{
   assert.equal(m.EXPECTED_SIGNER,'OpenVPN Inc');
 });
+test('PowerShell 5.1 children never inherit a PowerShell 7 module path',()=>{
+ const {windowsPowerShellEnv}=require('../dist/main/privateFiles');
+ const saved=process.env.PSModulePath;process.env.PSModulePath='C:\\pwsh7\\Modules';
+ try{const env=windowsPowerShellEnv({FREEVPN_MSI:'x.msi'});
+  assert.equal(Object.keys(env).some(k=>k.toLowerCase()==='psmodulepath'),false);assert.equal(env.FREEVPN_MSI,'x.msi');
+ }finally{if(saved===undefined)delete process.env.PSModulePath;else process.env.PSModulePath=saved;}
+});
