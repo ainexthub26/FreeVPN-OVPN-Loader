@@ -11,6 +11,8 @@ import * as net from 'net';
 import { EventEmitter } from 'events';
 import { guardChildProcess } from './jobguard';
 import { OpenVpnInfo, VpnServer, VpnStatus } from '../shared/types';
+import { VpnCredentials } from '../shared/types';
+import { privateDirectory } from './privateFiles';
 
 const COMMUNITY_PATHS: Array<{ p: string; source: OpenVpnInfo['source'] }> =
   process.platform === 'linux'
@@ -134,6 +136,8 @@ export class OpenVpnManager extends EventEmitter {
   private status: VpnStatus = { phase: 'disconnected' };
   private mgmtPort: number | null = null; // Linux only — see sendManagementCommand
   private tunDevice: string | null = null; // Linux only — e.g. "tun0", for split-tunnel routing
+  private changing = false;
+  private profileId: string | undefined;
 
   getStatus(): VpnStatus {
     return this.status;
@@ -145,7 +149,7 @@ export class OpenVpnManager extends EventEmitter {
   }
 
   private setStatus(next: VpnStatus): void {
-    this.status = { ...next, since: Date.now() };
+    this.status = { ...next, profileId: this.profileId, since: Date.now() };
     this.emit('status', this.status);
   }
 
@@ -156,16 +160,25 @@ export class OpenVpnManager extends EventEmitter {
   async connect(
     server: VpnServer,
     openvpnPath: string,
-    opts: { splitTunnel?: boolean } = {},
+    opts: { splitTunnel?: boolean; profileId?: string; tempRoot?: string; credentials?: VpnCredentials } = {},
   ): Promise<void> {
+    if (this.changing) throw new Error('A connection change is already in progress.');
+    this.changing = true;
+    try {
+    if (opts.credentials) {
+      for (const value of [opts.credentials.username,opts.credentials.password]) {
+        if (typeof value !== 'string' || !value.length || value.length > 1024 || /[\x00-\x1f\x7f]/.test(value)) throw new Error('Username and password must be nonempty single-line values (maximum 1024 characters).');
+      }
+    }
     if (this.proc) {
       await this.disconnect();
     }
 
     const cfg = Buffer.from(server.configBase64, 'base64').toString('utf8');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freevpn-'));
+    const dir = privateDirectory(opts.tempRoot ?? path.join(os.tmpdir(), 'freevpn-ovpn-loader'));
     this.configPath = path.join(dir, 'server.ovpn');
-    fs.writeFileSync(this.configPath, cfg, 'utf8');
+    fs.writeFileSync(this.configPath, cfg, {encoding:'utf8',mode:0o600});
+    this.profileId = opts.profileId;
 
     this.current = server;
     this.setStatus({
@@ -196,6 +209,17 @@ export class OpenVpnManager extends EventEmitter {
       'ignore',
       'block-outside-dns',
     ];
+    if (opts.profileId) {
+      // Use the validated profile's cipher negotiation instead of VPN Gate's
+      // legacy compatibility overrides. Config text is never changed on disk.
+      args.splice(args.indexOf('--data-ciphers'),4);
+      args.push('--script-security','1','--auth-nocache');
+    }
+    if (opts.credentials) {
+      const authPath=path.join(dir,'auth.txt');
+      fs.writeFileSync(authPath,`${opts.credentials.username}\n${opts.credentials.password}\n`,{mode:0o600});
+      args.push('--auth-user-pass',authPath);
+    }
 
     // Split-tunnel mode: don't let the server make the tunnel the default route.
     // The tunnel adapter still comes up with an IP, so specific apps can be routed
@@ -235,20 +259,28 @@ export class OpenVpnManager extends EventEmitter {
         : '[guard] kill-on-exit unavailable — relying on graceful shutdown only',
     );
 
-    const onData = (buf: Buffer) => {
-      for (const line of buf.toString('utf8').split(/\r?\n/)) {
+    const lineReader = () => {
+      let pending = '';
+      return (buf: Buffer) => {
+      pending += buf.toString('utf8');
+      if (pending.length > 65536) pending = '';
+      const lines = pending.split(/\r?\n/); pending=lines.pop() ?? '';
+      for (const line of lines) {
         if (line.trim()) this.handleLine(line);
       }
+      };
     };
-    proc.stdout.on('data', onData);
-    proc.stderr.on('data', onData);
+    proc.stdout.on('data', lineReader());
+    proc.stderr.on('data', lineReader());
 
     proc.on('error', (err) => {
+      if (this.proc !== proc) return;
       this.setStatus({ phase: 'error', message: err.message });
       this.cleanup();
     });
 
     proc.on('close', (code) => {
+      if (this.proc !== proc) return;
       // A failure was often already reported by handleLine (e.g. AUTH_FAILED);
       // don't emit a second 'error' for the same attempt.
       if (this.status.phase === 'error') {
@@ -274,10 +306,19 @@ export class OpenVpnManager extends EventEmitter {
       }
       this.cleanup();
     });
+    } catch (err) {
+      if (!this.proc) this.cleanup();
+      throw err;
+    } finally { this.changing = false; }
   }
 
   private handleLine(line: string): void {
-    this.log(line);
+    // Imported material and credentials must never be echoed into the renderer.
+    // Manual logs use classifications only, including fragmented stdout lines.
+    if (!this.profileId) this.log(line);
+    else if (/Initialization Sequence Completed/i.test(line)) this.log('OpenVPN: connection established.');
+    else if (/AUTH_FAILED/i.test(line)) this.log('OpenVPN: authentication failed.');
+    else if (/error|fatal|Options error|Exiting due/i.test(line)) this.log('OpenVPN: error reported; check supported profile settings and connection status.');
 
     if (process.platform === 'linux' && !this.tunDevice) {
       const m = line.match(/\b(tun\d+)\b/);
@@ -348,7 +389,7 @@ export class OpenVpnManager extends EventEmitter {
         proc.kill('SIGTERM');
       }
       // Hard stop if it ignores us.
-      setTimeout(() => {
+      const forceTimer = setTimeout(() => {
         if (this.proc !== proc) return;
         if (process.platform === 'linux') {
           // Last resort — the management channel should normally handle this.
@@ -362,12 +403,14 @@ export class OpenVpnManager extends EventEmitter {
           }
         }
       }, 4000);
+      forceTimer.unref();
     });
   }
 
   private cleanup(): void {
     this.proc = null;
     this.current = null;
+    this.profileId = undefined;
     this.mgmtPort = null;
     this.tunDevice = null;
     if (this.configPath) {

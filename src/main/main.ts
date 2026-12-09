@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog, safeStorage, IpcMainInvokeEvent } from 'electron';
 import { spawn, exec } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -15,6 +15,18 @@ import { SplitProxy } from './splitProxy';
 import { ProxifyreManager, locateProxifyre } from './proxifyre';
 import { LinuxSplitTunnel } from './linuxSplit';
 import { EnvInfo, VpnPhase, VpnServer, VpnStatus } from '../shared/types';
+import { VpnCredentials } from '../shared/types';
+import { ProfileStore } from './profiles';
+import { MAX_PROFILE_BYTES } from './ovpnProfile';
+import { cleanupStaleSessions } from './privateFiles';
+import { ManualCountryStatus } from './country';
+
+// Must precede single-instance lock, persistence and BrowserWindow creation.
+app.setName('FreeVPN - OVPN Loader');
+if (process.platform === 'win32') app.setAppUserModelId('FreeVPN.OVPNLoader');
+app.setPath('userData', path.join(app.getPath('appData'), 'FreeVPN Ovpn Loader'));
+const profiles = new ProfileStore(app.getPath('userData'), safeStorage);
+let knownServers = new Map<string,VpnServer>();
 
 const SPLIT_PROXY_PORT = 1080;
 
@@ -24,6 +36,9 @@ const APP_ROOT = app.isPackaged ? process.resourcesPath : path.join(__dirname, '
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
+let shutdownStarted = false;
+let shutdownComplete = false;
+let connectionPending = false;
 let lastStatus: VpnStatus = { phase: 'disconnected' };
 const vpn = new OpenVpnManager();
 
@@ -40,6 +55,15 @@ const linuxSplit = new LinuxSplitTunnel(path.join(APP_ROOT, 'scripts'), (line) =
 );
 let splitRequested = false; // did the last connect ask for chosen-apps mode?
 let splitExes: string[] = []; // the chosen executables at connect time (Windows)
+const countries = new ManualCountryStatus({profiles,servers:()=>knownServers.values(),publish:publishStatus});
+
+// Country-only refreshes update presentation, never the OpenVPN/routing lifecycle.
+function publishStatus(s:VpnStatus):void {
+  lastStatus=s;
+  win?.webContents.send('vpn:status',s);
+  win?.setIcon(iconFor(s.phase,256));
+  updateTray(s);
+}
 
 async function startSplitRouting(): Promise<void> {
   // Guard: only run when the user chose split mode AND picked apps. Any
@@ -119,7 +143,7 @@ function createWindow(): void {
     minWidth: 820,
     minHeight: 560,
     backgroundColor: '#0f1420',
-    title: 'FreeVPN',
+    title: 'FreeVPN - OVPN Loader',
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
       contextIsolation: true,
@@ -128,6 +152,8 @@ function createWindow(): void {
   });
 
   win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({action:'deny'}));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.setIcon(iconFor('disconnected', 256));
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
@@ -169,9 +195,9 @@ function buildTrayMenu(): Menu {
           ? 'Error'
           : 'Disconnected';
   return Menu.buildFromTemplate([
-    { label: `FreeVPN — ${label}`, enabled: false },
+    { label: `FreeVPN - OVPN Loader — ${label}`, enabled: false },
     { type: 'separator' },
-    { label: 'Open FreeVPN', click: () => showWindow() },
+    { label: 'Open FreeVPN - OVPN Loader', click: () => showWindow() },
     {
       label: 'Disconnect',
       enabled: connected || connecting,
@@ -190,7 +216,7 @@ function buildTrayMenu(): Menu {
 
 function createTray(): void {
   tray = new Tray(iconFor('disconnected', 16));
-  tray.setToolTip('FreeVPN — Disconnected');
+  tray.setToolTip('FreeVPN - OVPN Loader — Disconnected');
   tray.setContextMenu(buildTrayMenu());
   tray.on('click', () => showWindow());
   tray.on('double-click', () => showWindow());
@@ -203,7 +229,7 @@ function updateTray(s: VpnStatus): void {
     s.phase === 'connected' && s.server
       ? `Connected · ${s.server.countryLong}`
       : s.phase.charAt(0).toUpperCase() + s.phase.slice(1);
-  tray.setToolTip(`FreeVPN — ${detail}`);
+  tray.setToolTip(`FreeVPN - OVPN Loader — ${detail}`);
   tray.setContextMenu(buildTrayMenu());
 }
 
@@ -229,7 +255,13 @@ function relaunchAsAdmin(): void {
 }
 
 function registerIpc(): void {
-  ipcMain.handle('env:info', async (): Promise<EnvInfo> => {
+  function handle(channel:string, handler:(e:IpcMainInvokeEvent,...args:any[])=>any):void {
+    ipcMain.handle(channel,(e,...args)=>{
+      if(!win || e.sender!==win.webContents || e.senderFrame!==win.webContents.mainFrame) throw new Error('Untrusted IPC sender.');
+      return handler(e,...args);
+    });
+  }
+  handle('env:info', async (): Promise<EnvInfo> => {
     return {
       isAdmin: await isAdmin(),
       openvpn: locateOpenVpn(APP_ROOT),
@@ -237,13 +269,18 @@ function registerIpc(): void {
     };
   });
 
-  ipcMain.handle('vpn:list', async (): Promise<VpnServer[]> => {
-    return fetchServers();
+  handle('vpn:list', async () => {
+    const servers=await fetchServers();
+    knownServers=new Map(servers.map(s=>[s.id,s]));
+    return servers.map(({configBase64,...metadata})=>metadata);
   });
 
-  ipcMain.handle(
+  handle(
     'vpn:connect',
-    async (_e, server: VpnServer, opts?: { splitTunnel?: boolean }): Promise<void> => {
+    async (_e, id: unknown, opts?: { splitTunnel?: boolean }): Promise<void> => {
+      if(connectionPending) throw new Error('A connection change is already in progress.');
+      const server=typeof id==='string'?knownServers.get(id):undefined;
+      if(!server) throw new Error('Unknown VPN Gate server. Refresh the list and select a server ID.');
       const info = locateOpenVpn(APP_ROOT);
       if (!info.found || !info.path) {
         throw new Error(
@@ -253,28 +290,71 @@ function registerIpc(): void {
         );
       }
       // Remember whether this connection wants per-app routing (and for which apps).
-      splitRequested = !!opts?.splitTunnel;
-      splitExes = splitRequested ? loadSelectedApps().map((a) => a.exe) : [];
-      await vpn.connect(server, info.path, opts ?? {});
+      connectionPending=true;
+      try {
+        countries.cancel();
+        splitRequested = !!opts?.splitTunnel;
+        splitExes = splitRequested ? loadSelectedApps().map((a) => a.exe) : [];
+        await vpn.connect(server, info.path, {splitTunnel:splitRequested,tempRoot:path.join(app.getPath('userData'),'runtime')});
+      } finally {connectionPending=false;}
     },
   );
 
-  ipcMain.handle('vpn:disconnect', async (): Promise<void> => {
+  handle('profiles:list',()=>profiles.list());
+  handle('profiles:import',async()=>{
+    const result=await dialog.showOpenDialog(win!,{title:'Import .ovpn',properties:['openFile'],filters:[{name:'OpenVPN profile',extensions:['ovpn']}]});
+    if(result.canceled || !result.filePaths.length) return null;
+    const file=result.filePaths[0];
+    if(path.extname(file).toLowerCase()!=='.ovpn') throw new Error('Choose a .ovpn file.');
+    const fd=fs.openSync(file,'r');
+    try {
+      const stat=fs.fstatSync(fd);
+      if(!stat.isFile() || stat.size>MAX_PROFILE_BYTES) throw new Error('Choose a regular .ovpn file of at most 1 MiB.');
+      const buffer=Buffer.alloc(MAX_PROFILE_BYTES+1);
+      const bytes=fs.readSync(fd,buffer,0,buffer.length,0);
+      return profiles.import(buffer.subarray(0,bytes),path.basename(file,path.extname(file)));
+    } finally {fs.closeSync(fd);}
+  });
+  handle('profiles:rename',(_e,id:unknown,name:unknown)=>profiles.rename(id,name));
+  handle('profiles:delete',async(_e,id:unknown)=>{
+    const p=profiles.resolve(id);
+    if(vpn.getStatus().profileId===p.id && !['disconnected','error'].includes(vpn.getStatus().phase)) throw new Error('Disconnect this profile before deleting it.');
+    const answer=await dialog.showMessageBox(win!,{type:'question',buttons:['Delete','Cancel'],defaultId:1,cancelId:1,title:'Delete profile',message:`Delete saved profile "${p.name}"?`,detail:'Only this imported profile will be removed.'});
+    if(answer.response!==0) return false;
+    profiles.delete(id); return true;
+  });
+  handle('profiles:connect',async(_e,id:unknown,credentials?:VpnCredentials)=>{
+    if(connectionPending) throw new Error('A connection change is already in progress.');
+    const p=profiles.resolve(id);
+    if(p.requiresAuth && (!credentials || typeof credentials!=='object')) throw new Error('This profile requires a username and password.');
+    const info=locateOpenVpn(APP_ROOT);
+    if(!info.found || !info.path) throw new Error('OpenVPN Community is not available.');
+    const server:VpnServer={id:p.id,hostName:p.host,ip:p.host,countryLong:'Unknown',countryShort:'',ping:0,speedMbps:0,sessions:0,uptimeHours:0,score:0,proto:p.proto,configBase64:Buffer.from(p.config).toString('base64')};
+    connectionPending=true;
+    try {
+      countries.cancel();
+      splitRequested=false; splitExes=[];
+      await vpn.connect(server,info.path,{profileId:p.id,tempRoot:path.join(app.getPath('userData'),'runtime'),credentials:p.requiresAuth?{username:credentials!.username,password:credentials!.password}:undefined});
+    } finally {connectionPending=false;}
+  });
+
+  handle('vpn:disconnect', async (): Promise<void> => {
+    countries.cancel();
     await vpn.disconnect();
   });
 
-  ipcMain.handle('vpn:status', () => vpn.getStatus());
+  handle('vpn:status', () => lastStatus);
 
-  ipcMain.handle('apps:list', () => listRunningApps());
-  ipcMain.handle('apps:getSelected', () => loadSelectedApps());
-  ipcMain.handle('apps:setSelected', (_e, apps: AppEntry[]) => saveSelectedApps(apps));
+  handle('apps:list', () => listRunningApps());
+  handle('apps:getSelected', () => loadSelectedApps());
+  handle('apps:setSelected', (_e, apps: AppEntry[]) => saveSelectedApps(apps));
 
-  ipcMain.handle('split:launch', (_e, exePath: string) => {
+  handle('split:launch', (_e, exePath: string) => {
     if (process.platform !== 'linux') return;
     linuxSplit.launchApp(exePath);
   });
 
-  ipcMain.handle('apps:browse', async (): Promise<AppEntry | null> => {
+  handle('apps:browse', async (): Promise<AppEntry | null> => {
     const res = await dialog.showOpenDialog(
       process.platform === 'linux'
         ? { title: 'Choose an app to launch through the VPN', properties: ['openFile'] }
@@ -291,9 +371,9 @@ function registerIpc(): void {
     return { name, exe, path: p };
   });
 
-  ipcMain.handle('app:relaunch-admin', () => relaunchAsAdmin());
+  handle('app:relaunch-admin', () => relaunchAsAdmin());
 
-  ipcMain.handle('app:run-setup', () => {
+  handle('app:run-setup', () => {
     // Launch the per-app setup script in its OWN console window so the user sees
     // progress. A GUI process has no console, so a detached powershell child gets
     // no visible window — `start` forces cmd to allocate a new console window.
@@ -313,7 +393,7 @@ function registerIpc(): void {
     });
   });
 
-  ipcMain.handle('app:open-external', (_e, url: string) => {
+  handle('app:open-external', (_e, url: string) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
   });
 }
@@ -332,14 +412,13 @@ app.on('second-instance', () => showWindow());
 
 app.whenReady().then(() => {
   if (!gotSingleInstanceLock) return;
+  try {cleanupStaleSessions(path.join(app.getPath('userData'),'runtime'));}
+  catch {dialog.showErrorBox('FreeVPN - OVPN Loader','Could not clean protected temporary session data. Close other instances and check access to this application’s userData directory.'); app.quit();return;}
   registerIpc();
 
   // Single source of truth for status → renderer + tray + window icon.
   vpn.on('status', (s: VpnStatus) => {
-    lastStatus = s;
-    win?.webContents.send('vpn:status', s);
-    win?.setIcon(iconFor(s.phase, 256));
-    updateTray(s);
+    publishStatus(countries.handle(s,splitRequested));
 
     // Drive per-app routing off the connection lifecycle (opt-in only).
     if (s.phase === 'connected') {
@@ -366,10 +445,19 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-app.on('before-quit', async () => {
+app.on('before-quit', (event) => {
+  if(shutdownComplete) return;
+  event.preventDefault();
+  if(shutdownStarted) return;
+  shutdownStarted=true;
+  countries.cancel();
   isQuitting = true;
-  await stopSplitRouting().catch(() => undefined);
-  await vpn.disconnect().catch(() => undefined);
+  void (async()=>{
+    await stopSplitRouting().catch(() => undefined);
+    await vpn.disconnect().catch(() => undefined);
+    shutdownComplete=true;
+    app.quit();
+  })();
 });
 
 // On Linux, openvpn runs as root (pkexec) and can't be killed by this

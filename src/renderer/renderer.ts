@@ -1,4 +1,4 @@
-import type { AppEntry, EnvInfo, VpnServer, VpnStatus } from './global';
+import type { AppEntry, EnvInfo, VpnServer, VpnStatus, ImportedProfile } from './global';
 
 const api = window.api;
 
@@ -151,6 +151,7 @@ function renderStatus(s: VpnStatus): void {
   disconnectBtn.disabled = !(s.phase === 'connected' || s.phase === 'connecting');
   updateFastestBtn();
   renderRows(); // reflect per-row button state
+  renderImported();
   updateLaunchButton();
 }
 
@@ -176,7 +177,7 @@ function renderRows(): void {
   }
 
   const connectedHost =
-    currentStatus.phase === 'connected' ? currentStatus.server?.hostName : null;
+    currentStatus.phase === 'connected' && !currentStatus.profileId ? currentStatus.server?.hostName : null;
   const busy =
     currentStatus.phase === 'connecting' || currentStatus.phase === 'disconnecting';
 
@@ -184,7 +185,7 @@ function renderRows(): void {
     .slice(0, 300)
     .map((s, i) => {
       const isConnected = s.hostName === connectedHost;
-      const isConnecting = s.hostName === connectingHost;
+      const isConnecting = !currentStatus.profileId && s.hostName === connectingHost;
       let btn: string;
       if (isConnected) {
         btn = `<button class="btn btn-sm btn-danger" data-act="disconnect">Disconnect</button>`;
@@ -232,7 +233,7 @@ async function connectTo(server: VpnServer): Promise<void> {
       `\n=== Connecting to ${server.hostName} (${server.countryLong})` +
         `${splitTunnel ? ' [VPN for chosen apps only]' : ''} ===`,
     );
-    await api.connect(server, { splitTunnel });
+    await api.connect(server.id, { splitTunnel });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     appendLog(`ERROR: ${msg}`);
@@ -281,6 +282,7 @@ async function connectFastest(): Promise<void> {
 }
 
 function connectNextCandidate(): void {
+  if (!failoverActive) return;
   const next = failoverQueue.shift();
   if (!next) {
     failoverActive = false;
@@ -344,6 +346,12 @@ clearLogBtn.onclick = () => {
 creditLink.onclick = (e) => {
   e.preventDefault();
   api.openExternal('https://github.com/tohidmalik002');
+};
+
+const creditLink2 = $('credit2');
+if (creditLink2) creditLink2.onclick = (e) => {
+  e.preventDefault();
+  api.openExternal('https://github.com/ainexthub26');
 };
 
 // Plain-language hint when "VPN for chosen apps only" is enabled.
@@ -499,7 +507,7 @@ addByFile.onclick = async () => {
 };
 
 // Privacy notice — shown until the user acknowledges it (remembered locally).
-const PRIVACY_KEY = 'freevpn.privacyAck';
+const PRIVACY_KEY = 'freevpn-ovpn-loader.privacyAck';
 if (localStorage.getItem(PRIVACY_KEY) !== '1') {
   privacyNotice.classList.remove('hidden');
 }
@@ -511,7 +519,77 @@ privacyAck.onclick = () => {
 api.onStatus((s) => renderStatus(s));
 api.onLog((line) => appendLog(line));
 
+// Manual profiles live independently of the VPN Gate cache and Refresh.
+let importedProfiles: ImportedProfile[] = [];
+let manualPending = false;
+const feedback = $('profileFeedback');
+const profileBody = $('profileBody');
+const importBtn = $<HTMLButtonElement>('importOvpnBtn');
+const profileDialog = $<HTMLDialogElement>('profileDialog');
+const firstInput = $<HTMLInputElement>('profileFirst');
+const passwordInput = $<HTMLInputElement>('profilePassword');
+
+function showProfileTab(manual:boolean):void {
+  $('gateSection').classList.toggle('hidden',manual);
+  $('mySection').classList.toggle('hidden',!manual);
+  for(const [id,selected] of [['gateTab',!manual],['myTab',manual]] as const) {
+    $(id).classList.toggle('btn-primary',selected); $(id).setAttribute('aria-selected',String(selected));
+  }
+}
+$('gateTab').onclick=()=>showProfileTab(false);
+$('myTab').onclick=()=>showProfileTab(true);
+function profileError(err:unknown):void { feedback.textContent=err instanceof Error?err.message:String(err); }
+async function loadImported():Promise<void> { importedProfiles=await api.listImported(); renderImported(); }
+function profileInput(auth:boolean,initial:string):Promise<{first:string;second:string}|null> {
+  $('profileDialogTitle').textContent=auth?'OpenVPN credentials':'Rename profile';
+  $('profileFirstLabel').textContent=auth?'Username':'Name';
+  firstInput.maxLength=auth?1024:100; firstInput.value=initial; passwordInput.value=''; passwordInput.required=auth;
+  for(const id of ['profilePassword','profilePasswordLabel','credentialHint']) $(id).classList.toggle('hidden',!auth);
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=(value:{first:string;second:string}|null)=>{if(done)return;done=true;firstInput.value='';passwordInput.value='';profileDialog.close();resolve(value);};
+    $('profileForm').onsubmit=e=>{e.preventDefault();finish({first:firstInput.value,second:passwordInput.value});};
+    $('profileDialogCancel').onclick=()=>finish(null);
+    profileDialog.oncancel=e=>{e.preventDefault();finish(null);};
+    profileDialog.showModal(); firstInput.focus();
+  });
+}
+function renderImported():void {
+  if(!profileBody) return;
+  const busy=manualPending||currentStatus.phase==='connecting'||currentStatus.phase==='disconnecting';
+  profileBody.innerHTML=importedProfiles.length?importedProfiles.map((p,i)=>{
+    const active=currentStatus.profileId===p.id;
+    const phase=active?currentStatus.phase:'disconnected';
+    const connected=active&&phase==='connected';
+    return `<tr class="${connected?'active-row':''}"><td>${esc(p.name)}</td><td class="host">${esc(p.host)}</td><td>${p.port}</td><td><span class="proto">${p.proto}</span></td><td>${esc(phase)}</td><td class="action profile-actions"><button class="btn btn-sm ${connected?'btn-danger':'btn-primary'}" data-action="${connected?'disconnect':'connect'}" data-i="${i}" ${busy?'disabled':''}>${connected?'Disconnect':'Connect'}</button><button class="btn btn-sm" data-action="rename" data-i="${i}" ${manualPending?'disabled':''}>Rename</button><button class="btn btn-sm" data-action="delete" data-i="${i}" ${busy||connected?'disabled':''}>Delete</button></td></tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty">Import a self-contained .ovpn profile to get started.</td></tr>';
+  profileBody.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach(button=>{
+    button.onclick=async()=>{
+      if(manualPending)return;
+      manualPending=true;renderImported(); feedback.textContent='';
+      const p=importedProfiles[Number(button.dataset.i)];
+      try {
+        if(button.dataset.action==='connect') {
+          failoverActive=false;
+          const input=p.requiresAuth?await profileInput(true,''):null;
+          if(p.requiresAuth&&!input)return;
+          try { await api.connectImported(p.id,input?{username:input.first,password:input.second}:undefined); }
+          finally { if(input){input.first='';input.second='';} }
+        } else if(button.dataset.action==='disconnect') {failoverActive=false;await api.disconnect();}
+        else if(button.dataset.action==='rename') {const input=await profileInput(false,p.name);if(input){await api.renameImported(p.id,input.first);await loadImported();}}
+        else if(button.dataset.action==='delete') {if(await api.deleteImported(p.id))await loadImported();}
+      } catch(err){profileError(err);} finally {manualPending=false;renderImported();}
+    };
+  });
+}
+importBtn.onclick=async()=>{
+  importBtn.disabled=true;feedback.textContent='';
+  try {const p=await api.importOvpn();if(p){await loadImported();showProfileTab(true);feedback.textContent=`Saved profile: ${p.name}`;}}
+  catch(err){profileError(err);}finally{importBtn.disabled=false;}
+};
+
 // initial load
+loadImported().catch(profileError);
 refreshEnv();
 loadServers();
 updateAppsSummary();

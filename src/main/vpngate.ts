@@ -4,6 +4,7 @@
 // run by the University of Tsukuba, Japan. Its iPhone/CSV endpoint returns a
 // list of public relay servers, each carrying a full base64-encoded .ovpn file.
 import * as https from 'https';
+import { createHash } from 'crypto';
 import { VpnServer } from '../shared/types';
 
 // Mirrors — tried in order. The primary host is occasionally slow/blocked.
@@ -61,6 +62,7 @@ function parseCsv(text: string): VpnServer[] {
 
     const speedBps = Number(parts[4]) || 0;
     const server: VpnServer = {
+      id: createHash('sha256').update(parts[0] + ':' + parts[1] + ':' + configBase64).digest('hex'),
       hostName: parts[0],
       ip: parts[1],
       score: Number(parts[2]) || 0,

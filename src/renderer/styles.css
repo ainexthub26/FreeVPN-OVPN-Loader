@@ -13,6 +13,19 @@
   --red: #f87171;
 }
 
+.server-tabs { display:flex; gap:8px; margin-bottom:8px; }
+.server-section { display:flex; flex:1; min-height:0; flex-direction:column; }
+.profile-feedback { color:var(--amber); padding:4px 0; overflow-wrap:anywhere; }
+.profile-feedback:empty { display:none; }
+.profile-actions { white-space:nowrap; }
+.profile-actions .btn { margin:2px; }
+.profile-dialog { color:var(--text); background:var(--bg-elev); border:1px solid var(--border); border-radius:12px; width:400px; }
+.profile-dialog::backdrop { background:rgba(0,0,0,.6); }
+.profile-dialog form { display:flex; flex-direction:column; gap:12px; }
+.profile-dialog .search { width:100%; }
+.profile-dialog p { color:var(--text-dim); }
+.topbar { flex-wrap:wrap; }
+
 * {
   box-sizing: border-box;
 }
@@ -505,4 +518,32 @@ tr.active-row:hover {
   color: #9fb0cc;
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+/* Equal toolbar button geometry; retain existing visual styles and widths. */
+.topbar .actions {
+  align-items: center;
+}
+.topbar .actions > .btn {
+  height: 35px;
+  line-height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#importOvpnBtn { background: #C20027 !important; }
+
+/* Import button height 37px */
+#importOvpnBtn {
+  height: 37px !important;
+  min-height: 37px !important;
+  margin-top: -1px !important;
+  margin-bottom: -1px !important;
+  box-sizing: border-box !important;
+}
+
+.credit-text {
+  color: var(--text-dim);
+  font-weight: 500;
 }

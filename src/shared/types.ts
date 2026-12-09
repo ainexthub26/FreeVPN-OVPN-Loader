@@ -2,6 +2,7 @@
 
 /** A single VPN Gate relay server, parsed from the public CSV API. */
 export interface VpnServer {
+  id: string;
   hostName: string;
   ip: string;
   countryLong: string;
@@ -27,7 +28,14 @@ export interface VpnStatus {
   server?: { hostName: string; countryLong: string; countryShort: string };
   message?: string;
   since?: number; // epoch ms when the phase started
+  profileId?: string;
 }
+
+export interface ImportedProfile {
+  id: string; name: string; host: string; port: number;
+  proto: 'tcp' | 'udp'; requiresAuth: boolean;
+}
+export interface VpnCredentials { username: string; password: string; }
 
 export interface OpenVpnInfo {
   found: boolean;

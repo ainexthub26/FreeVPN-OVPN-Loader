@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { EnvInfo, VpnServer, VpnStatus } from '../shared/types';
+import { EnvInfo, VpnServer, VpnStatus, ImportedProfile, VpnCredentials } from '../shared/types';
 
 interface AppEntry {
   name: string;
@@ -11,9 +11,14 @@ interface AppEntry {
 const api = {
   platform: process.platform,
   getEnv: (): Promise<EnvInfo> => ipcRenderer.invoke('env:info'),
-  listServers: (): Promise<VpnServer[]> => ipcRenderer.invoke('vpn:list'),
-  connect: (server: VpnServer, opts?: { splitTunnel?: boolean }): Promise<void> =>
-    ipcRenderer.invoke('vpn:connect', server, opts),
+  listServers: (): Promise<Omit<VpnServer,'configBase64'>[]> => ipcRenderer.invoke('vpn:list'),
+  connect: (id: string, opts?: { splitTunnel?: boolean }): Promise<void> =>
+    ipcRenderer.invoke('vpn:connect', id, opts),
+  importOvpn: (): Promise<ImportedProfile | null> => ipcRenderer.invoke('profiles:import'),
+  listImported: (): Promise<ImportedProfile[]> => ipcRenderer.invoke('profiles:list'),
+  renameImported: (id:string,name:string):Promise<void> => ipcRenderer.invoke('profiles:rename',id,name),
+  deleteImported: (id:string):Promise<boolean> => ipcRenderer.invoke('profiles:delete',id),
+  connectImported: (id:string,credentials?:VpnCredentials):Promise<void> => ipcRenderer.invoke('profiles:connect',id,credentials),
   disconnect: (): Promise<void> => ipcRenderer.invoke('vpn:disconnect'),
   getStatus: (): Promise<VpnStatus> => ipcRenderer.invoke('vpn:status'),
   relaunchAsAdmin: (): Promise<void> => ipcRenderer.invoke('app:relaunch-admin'),

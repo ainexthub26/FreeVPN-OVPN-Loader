@@ -2,6 +2,7 @@
 // with rootDir=src/renderer, so it can't import from ../shared).
 
 export interface VpnServer {
+  id: string;
   hostName: string;
   ip: string;
   countryLong: string;
@@ -12,7 +13,6 @@ export interface VpnServer {
   uptimeHours: number;
   score: number;
   proto: 'tcp' | 'udp' | 'unknown';
-  configBase64: string;
 }
 
 export type VpnPhase =
@@ -27,7 +27,13 @@ export interface VpnStatus {
   server?: { hostName: string; countryLong: string; countryShort: string };
   message?: string;
   since?: number;
+  profileId?: string;
 }
+
+export interface ImportedProfile {
+  id:string; name:string; host:string; port:number; proto:'tcp'|'udp'; requiresAuth:boolean;
+}
+export interface VpnCredentials {username:string;password:string;}
 
 export interface OpenVpnInfo {
   found: boolean;
@@ -53,7 +59,12 @@ declare global {
       platform: string;
       getEnv(): Promise<EnvInfo>;
       listServers(): Promise<VpnServer[]>;
-      connect(server: VpnServer, opts?: { splitTunnel?: boolean }): Promise<void>;
+      connect(id: string, opts?: { splitTunnel?: boolean }): Promise<void>;
+      importOvpn():Promise<ImportedProfile|null>;
+      listImported():Promise<ImportedProfile[]>;
+      renameImported(id:string,name:string):Promise<void>;
+      deleteImported(id:string):Promise<boolean>;
+      connectImported(id:string,credentials?:VpnCredentials):Promise<void>;
       disconnect(): Promise<void>;
       getStatus(): Promise<VpnStatus>;
       relaunchAsAdmin(): Promise<void>;

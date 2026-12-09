@@ -1,7 +1,7 @@
 {
-  "name": "freevpn",
-  "version": "0.2.0",
-  "description": "FreeVPN — a Windows desktop client for the free public VPN Gate network, driving OpenVPN Community under the hood.",
+  "name": "freevpn-ovpn-loader",
+  "version": "1.0.2",
+  "description": "FreeVPN Ovpn Loader — VPN Gate and secure manual .ovpn profiles",
   "main": "dist/main/main.js",
   "author": "tohidmalik002 (https://github.com/tohidmalik002)",
   "license": "GPL-2.0",
@@ -20,7 +20,8 @@
     "icon": "node scripts/gen-icon.js",
     "dist:win": "npm run build && npm run icon && electron-builder --win",
     "dist:linux": "npm run build && npm run icon && electron-builder --linux deb",
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "test": "npm run build && node --test tests/*.test.cjs"
   },
   "dependencies": {
     "koffi": "^2.9.0"
@@ -32,15 +33,18 @@
     "typescript": "^5.6.3"
   },
   "build": {
-    "appId": "com.freevpn.app",
-    "productName": "FreeVPN",
+    "appId": "com.freevpn.ovpnloader",
+    "productName": "FreeVPN Ovpn Loader",
     "directories": {
-      "output": "release",
+      "output": "release/1.0.2",
       "buildResources": "build"
     },
     "files": [
       "dist/**/*",
-      "package.json"
+      "package.json",
+      "LICENSE",
+      "NOTICE.md",
+      "SUPPORTED_PROFILES.md"
     ],
     "extraResources": [
       {
@@ -60,9 +64,7 @@
       ],
       "icon": "build/icon.png",
       "category": "Network",
-      "executableName": "freevpn",
-      "afterInstall": "build/linux/after-install.sh",
-      "afterRemove": "build/linux/after-remove.sh"
+      "executableName": "freevpn"
     },
     "deb": {
       "depends": [
@@ -71,21 +73,20 @@
         "iproute2",
         "iptables"
       ],
-      "maintainer": "tohidmalik002 <noreply@users.noreply.github.com>"
+      "maintainer": "tohidmalik002 <noreply@users.noreply.github.com>",
+      "afterInstall": "build/linux/after-install.sh",
+      "afterRemove": "build/linux/after-remove.sh"
     },
     "win": {
       "target": [
-        {
-          "target": "nsis",
-          "arch": "x64"
-        },
         {
           "target": "zip",
           "arch": "x64"
         }
       ],
       "icon": "build/icon.ico",
-      "requestedExecutionLevel": "requireAdministrator"
+      "requestedExecutionLevel": "requireAdministrator",
+      "artifactName": "FreeVPN-Ovpn-Loader-${version}-win-x64.zip"
     },
     "nsis": {
       "oneClick": false,
@@ -93,7 +94,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "FreeVPN"
-    }
+      "shortcutName": "FreeVPN Ovpn Loader"
+    },
+    "executableName": "FreeVPN Ovpn Loader"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "koffi@2.16.3": true
   }
 }

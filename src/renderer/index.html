@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self';"
     />
-    <title>FreeVPN</title>
+    <title>FreeVPN - OVPN Loader</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -14,7 +14,7 @@
       <div class="brand">
         <span class="logo">🛡️</span>
         <div>
-          <div class="brand-name">FreeVPN</div>
+          <div class="brand-name">FreeVPN - OVPN Loader</div>
           <div class="brand-sub">Public VPN Gate relays · OpenVPN</div>
         </div>
       </div>
@@ -28,6 +28,7 @@
       </div>
 
       <div class="actions">
+        <button id="importOvpnBtn" class="btn">Import .ovpn</button>
         <button id="fastestBtn" class="btn btn-primary" disabled>⚡ Fastest</button>
         <button id="disconnectBtn" class="btn btn-danger" disabled>Disconnect</button>
         <button id="refreshBtn" class="btn">↻ Refresh</button>
@@ -47,6 +48,12 @@
     </div>
 
     <main>
+      <div class="server-tabs" role="tablist" aria-label="Server source">
+        <button id="gateTab" class="btn btn-sm btn-primary" role="tab" aria-selected="true" aria-controls="gateSection">VPN Gate</button>
+        <button id="myTab" class="btn btn-sm" role="tab" aria-selected="false" aria-controls="mySection">My Servers</button>
+      </div>
+      <div id="profileFeedback" class="profile-feedback" role="status"></div>
+      <section id="gateSection" class="server-section" role="tabpanel">
       <div class="toolbar">
         <input id="search" class="search" type="text" placeholder="Filter by country…" />
         <label class="split-toggle" title="On: only apps you choose use the VPN — the rest of your device keeps its normal internet. Off: covers your entire device with the VPN.">
@@ -89,13 +96,22 @@
           </tbody>
         </table>
       </div>
+      </section>
+      <section id="mySection" class="server-section hidden" role="tabpanel">
+        <div class="table-wrap">
+          <table aria-label="My Servers">
+            <thead><tr><th>Name</th><th>Host</th><th>Port</th><th>Proto</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="profileBody"><tr><td colspan="6" class="empty">Import a self-contained .ovpn profile to get started.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
     </main>
 
     <section class="logs">
       <div class="logs-head">
         <span>Connection log</span>
         <div class="logs-head-right">
-          <a id="credit" class="credit" href="#">Built by @tohidmalik002</a>
+          <span class="credit-text">Built by <a id="credit" class="credit" href="#">@tohidmalik002</a>&nbsp;&nbsp;(Modded by <a id="credit2" class="credit" href="#">@ainexthub26</a>)</span>
           <button id="clearLog" class="btn btn-ghost">Clear</button>
         </div>
       </div>
@@ -128,6 +144,20 @@
       </div>
     </div>
 
+    <dialog id="profileDialog" class="profile-dialog">
+      <form id="profileForm">
+        <h2 id="profileDialogTitle">Profile</h2>
+        <label id="profileFirstLabel" for="profileFirst">Name</label>
+        <input id="profileFirst" class="search" required maxlength="100" autocomplete="off" />
+        <label id="profilePasswordLabel" for="profilePassword">Password</label>
+        <input id="profilePassword" class="search" type="password" maxlength="1024" autocomplete="off" />
+        <p id="credentialHint">Credentials are used only for this connection and are not saved.</p>
+        <div class="modal-foot-actions">
+          <button type="button" id="profileDialogCancel" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Continue</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="renderer.js"></script>
   </body>
 </html>
