@@ -9,7 +9,7 @@ const paths={appData:dir}; let instance;
 class Manager extends EventEmitter { constructor(){super();instance=this;} getStatus(){return {phase:'disconnected'};} async connect(...a){calls.push(a);} async disconnect(){} }
 class Window { constructor(){this.webContents={send(){},mainFrame:{},setWindowOpenHandler(){},on(){}};global.testWin=this;} removeMenu(){} setIcon(){} loadFile(){} on(){} static getAllWindows(){return [];} }
 class Tray {setToolTip(){} setContextMenu(){} on(){} setImage(){}}
-const app={isPackaged:false,setName(n){this.name=n;},setAppUserModelId(){},getPath:k=>paths[k],setPath:(k,v)=>paths[k]=v,commandLine:{appendSwitch(){}},requestSingleInstanceLock:()=>true,on(){},whenReady:()=>Promise.resolve(),quit(){}};
+const app={isPackaged:false,setName(n){this.name=n;},setAppUserModelId(){},getVersion:()=>"1.0.3",getPath:k=>paths[k],setPath:(k,v)=>paths[k]=v,commandLine:{appendSwitch(){}},requestSingleInstanceLock:()=>true,on(){},whenReady:()=>Promise.resolve(),quit(){}};
 const electron={app,BrowserWindow:Window,Tray,Menu:{buildFromTemplate:x=>x},nativeImage:{createFromBuffer:()=>({})},ipcMain:{handle:(n,f)=>handlers.set(n,f)},shell:{},dialog:{showOpenDialog:async()=>picker,showMessageBox:async()=>({response:deletion})},safeStorage:{isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:b=>b.toString()}};
 const gate={id:'gate-1',hostName:'gate',ip:'192.0.2.1',countryLong:'Test',countryShort:'',ping:1,speedMbps:1,sessions:1,uptimeHours:1,score:1,proto:'udp',configBase64:Buffer.from(config).toString('base64')};
 const orig=Module._load;

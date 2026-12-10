@@ -51,6 +51,10 @@ function appendLog(line: string): void {
 // ---- banner / environment ----
 async function refreshEnv(): Promise<void> {
   const env: EnvInfo = await api.getEnv();
+  if (env.appVersion) {
+    $('appVersion').textContent = `v${env.appVersion}`;
+    document.title = `FreeVPN - OVPN Loader ${env.appVersion}`;
+  }
   banner.className = 'banner';
   banner.innerHTML = '';
 

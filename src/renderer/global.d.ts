@@ -46,6 +46,8 @@ export interface EnvInfo {
   openvpn: OpenVpnInfo;
   proxifyre: { found: boolean; path?: string };
   openvpnInstaller?: { version?: string };
+  /** This app's version (package.json), shown in the header and window title. */
+  appVersion?: string;
 }
 
 export interface OpenVpnInstallResult {

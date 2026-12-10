@@ -4,7 +4,7 @@
 On top of the free VPN Gate server list, it lets you **import your own `.ovpn` profiles** and keep them in a
 **My Servers** tab, stored encrypted on your PC.
 
-**[Download the mod for Windows](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)** · [What this mod adds](#what-this-mod-adds) · [Install the mod](#install-the-mod)
+**[Download the mod for Windows](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)** · [What this mod adds](#what-this-mod-adds) · [Version history](#version-history) · [Install the mod](#install-the-mod)
 
 ![FreeVPN - OVPN Loader: VPN Gate servers, My Servers tab and Import .ovpn button](docs/screenshot-mod.png)
 
@@ -27,6 +27,20 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
 - **OpenVPN included** (1.0.3+): one-click **Install OpenVPN** sets up the bundled official OpenVPN Community
   engine and drivers, so there's nothing to download separately.
 - Everything from the original stays: VPN Gate list, Fastest, per-app split tunnel and the tray icon.
+
+## Version history
+
+**1.0.3**
+- OpenVPN included: one-click **Install OpenVPN** sets up the bundled official OpenVPN Community engine and drivers.
+- The app shows its version in the header and the window title.
+- Fix: connecting no longer fails when the app is started from a PowerShell 7 terminal.
+- Cleaner setup messages in the connection log; releases are built by GitHub Actions from this source.
+
+**1.0.2**
+- First release of the mod: **Import .ovpn** with strict validation, **My Servers** tab, encrypted profile storage,
+  username/password profiles, country status for your own profiles, hardened temporary files, own app identity.
+
+All downloads: [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases).
 
 ## Author & contact
 

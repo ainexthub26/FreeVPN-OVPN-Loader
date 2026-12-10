@@ -68,6 +68,12 @@ body {
   font-weight: 700;
   font-size: 18px;
 }
+.brand-version {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin-left: 4px;
+}
 .brand-sub {
   color: var(--text-dim);
   font-size: 12px;

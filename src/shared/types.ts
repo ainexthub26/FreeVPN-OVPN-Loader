@@ -49,6 +49,8 @@ export interface EnvInfo {
   proxifyre: { found: boolean; path?: string }; // per-app routing engine
   /** OpenVPN version of the installer bundled with the app, if any (one-click install). */
   openvpnInstaller?: { version?: string };
+  /** This app's version (package.json), shown in the header and window title. */
+  appVersion?: string;
 }
 
 export interface OpenVpnInstallResult {

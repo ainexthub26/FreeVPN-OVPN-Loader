@@ -156,7 +156,7 @@ function createWindow(): void {
     minWidth: 820,
     minHeight: 560,
     backgroundColor: '#0f1420',
-    title: 'FreeVPN - OVPN Loader',
+    title: `FreeVPN - OVPN Loader ${app.getVersion()}`,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
       contextIsolation: true,
@@ -280,6 +280,7 @@ function registerIpc(): void {
       openvpn: locateOpenVpn(APP_ROOT),
       proxifyre: locateProxifyre(APP_ROOT),
       openvpnInstaller: bundledInstaller(),
+      appVersion: app.getVersion(),
     };
   });
 
