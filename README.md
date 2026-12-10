@@ -90,11 +90,13 @@ either), so Windows may warn you the first time. This is expected:
 - **"Open File - Security Warning … Unknown Publisher"**: click **Run**. Untick *"Always ask before opening
   this file"* so it doesn't ask again.
 
-**Tip:** before extracting, right-click the zip, choose **Properties**, tick **Unblock**, then click **OK**.
-Windows then won't warn you about the extracted files.
+**Skip the warnings entirely (no signature needed):** before opening the downloaded file, right-click it
+(`FreeVPN-OVPN-Loader-Setup-<version>.exe` or the zip), choose **Properties**, tick **Unblock**, then click **OK**.
+Windows then treats the file as trusted and shows neither warning, also not for files extracted from the zip.
 
-Only download the zip from this repository's [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)
-page. Each release lists the zip's SHA256 so you can check it (PowerShell: `Get-FileHash <zip>`).
+Do this only for files from this repository's [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)
+page. Each release lists the SHA256 of every download so you can check it first (PowerShell: `Get-FileHash <file>`).
+Please don't turn SmartScreen off in Windows settings: Unblock trusts only this one file.
 
 ## Build the mod from source
 

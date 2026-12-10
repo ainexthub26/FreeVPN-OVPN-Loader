@@ -32,6 +32,8 @@ The app and its installer aren't digitally signed yet, so Windows may ask once:
 - **"Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**.
 - **"Open File - Security Warning … Unknown Publisher"**: click **Run**.
 
+**Skip the warnings entirely:** before opening the downloaded file, right-click it → **Properties** → tick **Unblock** → **OK**. Windows then shows no warning for it (or for files extracted from the zip). Do this only for files from this Releases page, ideally after checking the SHA256 below.
+
 **SHA256**
 - `FreeVPN-OVPN-Loader-Setup-{VERSION}.exe`: `{SETUP_SHA256}`
 - `FreeVPN-OVPN-Loader-{VERSION}-win-x64.zip`: `{SHA256}`
