@@ -1,0 +1,52 @@
+// New-version notice and auto-reconnect decisions (pure parts).
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const up=require('../dist/main/updateCheck');
+
+const PAGE='https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/tag/v1.0.5';
+const okFetch=(body,status=200)=>async()=>({ok:status>=200&&status<300,status,text:async()=>typeof body==='string'?body:JSON.stringify(body)});
+
+test('versions compare numerically, junk never counts as newer',()=>{
+ assert.equal(up.isNewer('v1.0.10','1.0.9'),true);
+ assert.equal(up.isNewer('1.1.0','1.0.99'),true);
+ assert.equal(up.isNewer('v1.0.4','1.0.4'),false);
+ assert.equal(up.isNewer('v1.0.3','1.0.4'),false);
+ for(const bad of ['v1.0.5-beta','latest','',null,'1.0','1.0.5.1']) assert.equal(up.isNewer(bad,'1.0.4'),false,String(bad));
+});
+
+test('latest release answer: newer, same, prerelease, foreign link, odd shape',()=>{
+ assert.deepEqual(up.interpretLatestRelease({tag_name:'v1.0.5',html_url:PAGE},'1.0.4'),{current:'1.0.4',latest:'1.0.5',url:PAGE,newer:true});
+ assert.equal(up.interpretLatestRelease({tag_name:'v1.0.4',html_url:PAGE},'1.0.4').newer,false);
+ assert.equal(up.interpretLatestRelease({tag_name:'v9.0.0',html_url:PAGE,prerelease:true},'1.0.4').newer,false);
+ assert.equal(up.interpretLatestRelease({tag_name:'v9.0.0',html_url:'https://evil.example/releases/'},'1.0.4').newer,false);
+ assert.equal(up.interpretLatestRelease('nope','1.0.4').newer,false);
+});
+
+test('update check never throws: HTTP error, bad JSON, network failure, timeout',async()=>{
+ assert.equal((await up.checkForUpdate('1.0.4',okFetch({tag_name:'v1.0.5',html_url:PAGE}))).newer,true);
+ assert.equal((await up.checkForUpdate('1.0.4',okFetch({message:'rate limited'},403))).newer,false);
+ assert.equal((await up.checkForUpdate('1.0.4',okFetch('{not json'))).newer,false);
+ assert.equal((await up.checkForUpdate('1.0.4',async()=>{throw new Error('offline');})).newer,false);
+ const hang=(_u,o)=>new Promise((_r,rej)=>o.signal.addEventListener('abort',()=>rej(new Error('aborted'))));
+ assert.equal((await up.checkForUpdate('1.0.4',hang,50)).newer,false);
+});
+
+test('only this repository\'s release pages may be opened from the notice',()=>{
+ assert.equal(up.isReleasePageUrl(PAGE),true);
+ for(const bad of ['https://github.com/other/repo/releases/','javascript:alert(1)',PAGE+'" onmouseover="x',42]) assert.equal(up.isReleasePageUrl(bad),false,String(bad));
+});
+
+test('auto-reconnect: only a real drop counts; same server first, then same country, then elsewhere',async()=>{
+ const rc=await import(pathToFileURL(path.join(__dirname,'../dist/renderer/reconnect.js')).href);
+ assert.equal(rc.isUnexpectedDrop('connected',{phase:'disconnected',message:'Connection closed'}),true);
+ assert.equal(rc.isUnexpectedDrop('disconnecting',{phase:'disconnected'}),false,'user disconnect');
+ assert.equal(rc.isUnexpectedDrop('connected',{phase:'disconnected'}),false,'no drop message');
+ assert.equal(rc.isUnexpectedDrop('connecting',{phase:'error',message:'x'}),false,'failed attempt is not a drop');
+ const s=(id,c)=>({id,countryShort:c});
+ const ranked=[s('us1','US'),s('jp2','JP'),s('kr1','KR'),s('jp1','JP'),s('jp3','JP')];
+ assert.deepEqual(rc.reconnectPlan(s('jp1','JP'),ranked).map(x=>x.id),['jp1','jp2','jp3']);
+ assert.deepEqual(rc.reconnectPlan(s('de1','DE'),ranked).map(x=>x.id),['de1','us1','jp2'],'lost server no longer listed');
+ assert.deepEqual(rc.reconnectPlan(s('jp1','JP'),[],3).map(x=>x.id),['jp1']);
+});

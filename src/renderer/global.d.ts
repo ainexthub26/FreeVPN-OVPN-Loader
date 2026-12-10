@@ -50,6 +50,14 @@ export interface EnvInfo {
   appVersion?: string;
 }
 
+/** New-version notice: what GitHub says the latest release is. */
+export interface UpdateInfo {
+  current: string;
+  latest?: string;
+  url?: string;
+  newer: boolean;
+}
+
 export interface OpenVpnInstallResult {
   ok: boolean;
   rebootRequired?: boolean;
@@ -80,6 +88,8 @@ declare global {
       relaunchAsAdmin(): Promise<void>;
       runSetup(): Promise<void>;
       openExternal(url: string): Promise<void>;
+      checkUpdate(): Promise<UpdateInfo>;
+      openRelease(url: string): Promise<void>;
       listApps(): Promise<AppEntry[]>;
       getSelectedApps(): Promise<AppEntry[]>;
       setSelectedApps(apps: AppEntry[]): Promise<void>;

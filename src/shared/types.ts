@@ -53,6 +53,14 @@ export interface EnvInfo {
   appVersion?: string;
 }
 
+/** New-version notice: what GitHub says the latest release is. */
+export interface UpdateInfo {
+  current: string;
+  latest?: string;
+  url?: string;
+  newer: boolean;
+}
+
 export interface OpenVpnInstallResult {
   ok: boolean;
   rebootRequired?: boolean;

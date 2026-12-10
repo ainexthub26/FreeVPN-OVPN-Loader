@@ -92,10 +92,22 @@ jobs:
         shell: pwsh
         run: ./packaging/make-zip.ps1 -Version '${{ steps.ver.outputs.version }}' -OpenVpnVersion $env:OPENVPN_VERSION
 
+      - name: Installer
+        id: setup
+        shell: pwsh
+        run: |
+          $exe = Get-Item "release/FreeVPN-OVPN-Loader-Setup-${{ steps.ver.outputs.version }}.exe" -ErrorAction Stop
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          Write-Host "Installer $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB) SHA256 $hash"
+          "exe=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+
       - uses: actions/upload-artifact@v7
         with:
           name: FreeVPN-OVPN-Loader-${{ steps.ver.outputs.version }}-win-x64
-          path: ${{ steps.pack.outputs.zip }}
+          path: |
+            ${{ steps.pack.outputs.zip }}
+            ${{ steps.setup.outputs.exe }}
           compression-level: 0
 
       - name: Release notes
@@ -103,7 +115,7 @@ jobs:
         shell: pwsh
         run: |
           $n = Get-Content packaging/RELEASE_NOTES.md -Raw
-          $n = $n.Replace('{VERSION}', '${{ steps.ver.outputs.version }}').Replace('{OPENVPN}', $env:OPENVPN_VERSION).Replace('{SHA256}', '${{ steps.pack.outputs.sha256 }}')
+          $n = $n.Replace('{VERSION}', '${{ steps.ver.outputs.version }}').Replace('{OPENVPN}', $env:OPENVPN_VERSION).Replace('{SHA256}', '${{ steps.pack.outputs.sha256 }}').Replace('{SETUP_SHA256}', '${{ steps.setup.outputs.sha256 }}')
           Set-Content release-notes.md $n
 
       - name: Draft GitHub release
@@ -113,4 +125,6 @@ jobs:
           draft: true
           name: FreeVPN - OVPN Loader ${{ steps.ver.outputs.version }} (mod of FreeVPN)
           body_path: release-notes.md
-          files: ${{ steps.pack.outputs.zip }}
+          files: |
+            ${{ steps.setup.outputs.exe }}
+            ${{ steps.pack.outputs.zip }}

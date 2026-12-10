@@ -26,9 +26,15 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
   side by side with the original FreeVPN. One taskbar icon (AppUserModelID `FreeVPN.OVPNLoader`).
 - **OpenVPN included** (1.0.3+): one-click **Install OpenVPN** sets up the bundled official OpenVPN Community
   engine and drivers, so there's nothing to download separately.
+- **Installer, auto-reconnect, new-version notice** (1.0.4+): see [Version history](#version-history).
 - Everything from the original stays: VPN Gate list, Fastest, per-app split tunnel and the tray icon.
 
 ## Version history
+
+**1.0.4**
+- **Installer** (`FreeVPN-OVPN-Loader-Setup-<version>.exe`) with Desktop and Start menu shortcuts and a normal uninstall; the portable zip stays.
+- **Auto-reconnect**: after a drop, the same server is tried again, then the best others in the same country (switch next to the server filter).
+- **New-version notice**: the app tells you when a newer release is on GitHub (it never installs anything by itself).
 
 **1.0.3**
 - OpenVPN included: one-click **Install OpenVPN** sets up the bundled official OpenVPN Community engine and drivers.
@@ -52,16 +58,18 @@ Open to collaboration. Email: **vladimir.curcin(at)gmail.com** (replace `(at)` w
 
 ## Install the mod
 
-1. Download `FreeVPN-OVPN-Loader-<version>-win-x64.zip` from [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest).
-2. Right-click the zip, choose **Extract All…**, and pick a folder, e.g. `C:\Program Files\FreeVPN - OVPN Loader`.
-3. Open `FreeVPN - OVPN Loader.exe` and click **Yes** at the admin prompt (OpenVPN needs admin rights).
-4. **First time only:** if OpenVPN isn't on your PC yet, click **Install OpenVPN** in the banner. The app installs
+1. From [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest), download either
+   - **`FreeVPN-OVPN-Loader-Setup-<version>.exe`** (installer, recommended, 1.0.4+): run it; it adds Desktop and
+     Start menu shortcuts and a normal uninstall, or
+   - **`FreeVPN-OVPN-Loader-<version>-win-x64.zip`** (portable): right-click it, choose **Extract All…**, and pick a folder.
+2. Start **FreeVPN - OVPN Loader** and click **Yes** at the admin prompt (OpenVPN needs admin rights).
+3. **First time only:** if OpenVPN isn't on your PC yet, click **Install OpenVPN** in the banner. The app installs
    the bundled official OpenVPN Community engine with its network drivers (win-dco and tap-windows6), silently,
    in about a minute. It checks the installer's OpenVPN Inc. signature first. An existing OpenVPN Community
    install is used as is.
-5. Pick a VPN Gate server and click **Connect**, or click **Import .ovpn** to add your own profile.
+4. Pick a VPN Gate server and click **Connect**, or click **Import .ovpn** to add your own profile.
 
-Nothing else needs downloading: since 1.0.3 the zip includes the app, its runtime and the OpenVPN installer.
+Nothing else needs downloading: since 1.0.3 the download includes the app, its runtime and the OpenVPN installer.
 
 ### Windows warnings on first run
 

@@ -1,6 +1,6 @@
 {
   "name": "freevpn-ovpn-loader",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "FreeVPN - OVPN Loader — VPN Gate and secure manual .ovpn profiles (mod of FreeVPN by tohidmalik002)",
   "main": "dist/main/main.js",
   "author": "tohidmalik002 (https://github.com/tohidmalik002)",
@@ -88,6 +88,10 @@
         {
           "target": "dir",
           "arch": "x64"
+        },
+        {
+          "target": "nsis",
+          "arch": "x64"
         }
       ],
       "icon": "build/icon.ico",
@@ -108,7 +112,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "FreeVPN - OVPN Loader"
+      "shortcutName": "FreeVPN - OVPN Loader",
+      "artifactName": "FreeVPN-OVPN-Loader-Setup-${version}.exe",
+      "uninstallDisplayName": "FreeVPN - OVPN Loader ${version}"
     },
     "executableName": "FreeVPN - OVPN Loader"
   },

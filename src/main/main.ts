@@ -3,6 +3,7 @@ import { spawn, exec } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fetchServers } from './vpngate';
+import { checkForUpdate, isReleasePageUrl } from './updateCheck';
 import { OpenVpnManager, locateOpenVpn, isAdmin } from './openvpn';
 import { bundledMsiDir, findBundledMsi, installBundledOpenVpn, msiVersion } from './openvpnInstall';
 import { shieldPng } from './icon';
@@ -425,6 +426,11 @@ function registerIpc(): void {
         win?.webContents.send('vpn:log', `[setup] failed to launch: ${err.message}`);
       }
     });
+  });
+
+  handle('app:check-update', () => checkForUpdate(app.getVersion()));
+  handle('app:open-release', (_e, url: unknown) => {
+    if (isReleasePageUrl(url)) shell.openExternal(url);
   });
 
   handle('app:open-external', (_e, url: string) => {

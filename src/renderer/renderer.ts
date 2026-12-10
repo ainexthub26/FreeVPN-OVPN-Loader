@@ -1,4 +1,5 @@
-import type { AppEntry, EnvInfo, VpnServer, VpnStatus, ImportedProfile } from './global';
+import type { AppEntry, EnvInfo, VpnServer, VpnStatus, ImportedProfile, UpdateInfo } from './global';
+import { isUnexpectedDrop, reconnectPlan, RECONNECT_DELAY_MS } from './reconnect.js';
 
 const api = window.api;
 
@@ -20,6 +21,8 @@ const creditLink = $('credit');
 const privacyNotice = $('privacyNotice');
 const privacyAck = $<HTMLButtonElement>('privacyAck');
 const splitToggle = $<HTMLInputElement>('splitTunnel');
+const autoReconnectToggle = $<HTMLInputElement>('autoReconnect');
+const updateBanner = $('updateBanner');
 const splitHint = $('splitHint');
 
 let allServers: VpnServer[] = [];
@@ -151,9 +154,12 @@ async function refreshEnv(): Promise<void> {
 
 // ---- status ----
 function renderStatus(s: VpnStatus): void {
+  const previousPhase = currentStatus.phase;
   currentStatus = s;
   connectingHost = s.phase === 'connecting' ? s.server?.hostName ?? null : null;
   handleFailover(s);
+  trackConnection(s);
+  if (isUnexpectedDrop(previousPhase, s)) handleDrop();
 
   const dotClass =
     s.phase === 'connected'
@@ -263,6 +269,7 @@ function renderRows(): void {
 }
 
 async function connectTo(server: VpnServer): Promise<void> {
+  lastAttempt = { kind: 'gate', server };
   try {
     const splitTunnel = splitToggle.checked;
     appendLog(
@@ -363,6 +370,79 @@ async function loadServers(): Promise<void> {
     refreshBtn.disabled = false;
     updateFastestBtn(); // enable only if servers actually loaded
   }
+}
+
+// ---- auto-reconnect ----
+// What the user last connected to, so a dropped tunnel can be brought back.
+type Attempt = { kind: 'gate'; server: VpnServer } | { kind: 'profile'; profile: ImportedProfile };
+let lastAttempt: Attempt | null = null;
+let lastConnected: Attempt | null = null;
+
+function trackConnection(s: VpnStatus): void {
+  if (s.phase !== 'connected' || !lastAttempt) return;
+  const isProfile = lastAttempt.kind === 'profile';
+  if (isProfile === !!s.profileId) lastConnected = lastAttempt;
+}
+
+function handleDrop(): void {
+  const lost = lastConnected;
+  if (!lost) return;
+  if (!autoReconnectToggle.checked) {
+    appendLog('\n↻ Connection dropped. Auto-reconnect is off.');
+    return;
+  }
+  if (lost.kind === 'profile') {
+    if (lost.profile.requiresAuth) {
+      appendLog(`\n↻ Connection dropped. "${lost.profile.name}" needs your password: connect it again in My Servers.`);
+      return;
+    }
+    appendLog(`\n↻ Connection dropped. Auto-reconnect: trying "${lost.profile.name}" again…`);
+    setTimeout(() => {
+      if (currentStatus.phase !== 'disconnected' || lastConnected !== lost) return;
+      lastAttempt = lost;
+      api.connectImported(lost.profile.id).catch((err) => {
+        appendLog(`Auto-reconnect failed: ${err instanceof Error ? err.message : String(err)}`);
+      });
+    }, RECONNECT_DELAY_MS);
+    return;
+  }
+  const plan = reconnectPlan(lost.server, rankedCandidates());
+  failoverQueue = plan;
+  failoverActive = true;
+  appendLog(`\n↻ Connection dropped. Auto-reconnect: trying up to ${plan.length} server(s), same one first…`);
+  setTimeout(() => {
+    if (!failoverActive || !['disconnected', 'error'].includes(currentStatus.phase)) return;
+    connectNextCandidate();
+  }, RECONNECT_DELAY_MS);
+}
+
+const AUTO_RECONNECT_KEY = 'freevpn-ovpn-loader.autoReconnect';
+try { autoReconnectToggle.checked = localStorage.getItem(AUTO_RECONNECT_KEY) !== '0'; } catch { autoReconnectToggle.checked = true; }
+autoReconnectToggle.onchange = () => {
+  try { localStorage.setItem(AUTO_RECONNECT_KEY, autoReconnectToggle.checked ? '1' : '0'); } catch { /* ignore */ }
+};
+
+// ---- new-version notice ----
+const UPDATE_DISMISS_KEY = 'freevpn-ovpn-loader.updateDismissed';
+
+async function checkForNewVersion(): Promise<void> {
+  let info: UpdateInfo;
+  try { info = await api.checkUpdate(); } catch { return; }
+  if (!info.newer || !info.latest || !info.url) return;
+  try { if (localStorage.getItem(UPDATE_DISMISS_KEY) === info.latest) return; } catch { /* ignore */ }
+  const url = info.url;
+  const latest = info.latest;
+  updateBanner.innerHTML =
+    `<span>🆕 <b>FreeVPN - OVPN Loader ${esc(latest)} is available.</b> You have ${esc(info.current)}.</span>` +
+    '<span class="banner-actions">' +
+    '<button class="btn btn-sm btn-primary" id="updateGet">Download</button>' +
+    '<button class="btn btn-sm" id="updateLater">Later</button></span>';
+  updateBanner.classList.remove('hidden');
+  $('updateGet').onclick = () => { api.openRelease(url); };
+  $('updateLater').onclick = () => {
+    try { localStorage.setItem(UPDATE_DISMISS_KEY, latest); } catch { /* ignore */ }
+    updateBanner.classList.add('hidden');
+  };
 }
 
 // ---- wire up ----
@@ -607,6 +687,7 @@ function renderImported():void {
       try {
         if(button.dataset.action==='connect') {
           failoverActive=false;
+          lastAttempt={kind:'profile',profile:p};
           const input=p.requiresAuth?await profileInput(true,''):null;
           if(p.requiresAuth&&!input)return;
           try { await api.connectImported(p.id,input?{username:input.first,password:input.second}:undefined); }
@@ -630,3 +711,4 @@ refreshEnv();
 loadServers();
 updateAppsSummary();
 api.getStatus().then(renderStatus);
+checkForNewVersion();

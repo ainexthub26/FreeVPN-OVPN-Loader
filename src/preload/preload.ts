@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { EnvInfo, VpnServer, VpnStatus, ImportedProfile, VpnCredentials, OpenVpnInstallResult } from '../shared/types';
+import { EnvInfo, VpnServer, VpnStatus, ImportedProfile, VpnCredentials, OpenVpnInstallResult, UpdateInfo } from '../shared/types';
 
 interface AppEntry {
   name: string;
@@ -26,6 +26,8 @@ const api = {
   runSetup: (): Promise<void> => ipcRenderer.invoke('app:run-setup'),
   openExternal: (url: string): Promise<void> =>
     ipcRenderer.invoke('app:open-external', url),
+  checkUpdate: (): Promise<UpdateInfo> => ipcRenderer.invoke('app:check-update'),
+  openRelease: (url: string): Promise<void> => ipcRenderer.invoke('app:open-release', url),
 
   // per-app selection
   listApps: (): Promise<AppEntry[]> => ipcRenderer.invoke('apps:list'),

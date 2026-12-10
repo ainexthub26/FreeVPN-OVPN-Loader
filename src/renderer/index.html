@@ -36,6 +36,7 @@
     </header>
 
     <div id="banner" class="banner hidden"></div>
+    <div id="updateBanner" class="banner update hidden" role="status"></div>
 
     <div id="privacyNotice" class="privacy hidden">
       <span class="privacy-icon">⚠️</span>
@@ -59,6 +60,10 @@
         <label class="split-toggle" title="On: only apps you choose use the VPN — the rest of your device keeps its normal internet. Off: covers your entire device with the VPN.">
           <input type="checkbox" id="splitTunnel" />
           VPN for chosen apps only <span class="beta">beta</span>
+        </label>
+        <label class="split-toggle" title="If the connection drops, try the same server again, then the best other servers in the same country.">
+          <input type="checkbox" id="autoReconnect" />
+          Auto-reconnect
         </label>
         <div class="count" id="count">—</div>
       </div>
