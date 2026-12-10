@@ -367,14 +367,22 @@ async function loadServers(): Promise<void> {
   serverBody.innerHTML =
     '<tr><td colspan="7" class="empty">Loading server list…</td></tr>';
   refreshBtn.disabled = true;
+  const previous = allServers;
   allServers = [];
   updateFastestBtn(); // no servers yet → Fastest stays disabled
   try {
     allServers = await api.listServers();
     renderRows();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    serverBody.innerHTML = `<tr><td colspan="7" class="empty">Failed to load: ${esc(msg)}</td></tr>`;
+    const msg = (err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    if (previous.length) {
+      // Keep the last good list: those servers can still be connected to.
+      allServers = previous;
+      renderRows();
+      appendLog(`\n⚠ ${msg} Showing the previous list.`);
+    } else {
+      serverBody.innerHTML = `<tr><td colspan="7" class="empty">Failed to load: ${esc(msg)}</td></tr>`;
+    }
   } finally {
     refreshBtn.disabled = false;
     updateFastestBtn(); // enable only if servers actually loaded

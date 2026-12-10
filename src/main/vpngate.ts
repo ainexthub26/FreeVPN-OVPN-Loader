@@ -82,22 +82,37 @@ function parseCsv(text: string): VpnServer[] {
   return servers;
 }
 
-/** Fetch the current VPN Gate server list. Throws if every mirror fails. */
-export async function fetchServers(): Promise<VpnServer[]> {
-  let lastErr: unknown;
-  for (const url of API_URLS) {
-    try {
-      const text = await httpGet(url, 20_000);
-      const servers = parseCsv(text);
-      if (servers.length > 0) return servers;
-      lastErr = new Error('server list was empty');
-    } catch (err) {
-      lastErr = err;
+const hostOf = (url: string): string => {
+  try { return new URL(url).host; } catch { return url; }
+};
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Fetch the current VPN Gate server list. Tries every mirror; if all fail
+ * (a short network blip, e.g. right after OpenVPN installs its drivers), waits
+ * and tries them all once more. Throws with every mirror's reason if that fails too.
+ * Note: vpngate.net answers a refused API call with a redirect to its home page,
+ * so a redirect is reported as such, never followed.
+ */
+export async function fetchServers(
+  get: (url: string, timeoutMs: number) => Promise<string> = httpGet,
+  retryDelayMs = 3000,
+): Promise<VpnServer[]> {
+  const reasons = new Map<string, string>();
+  for (let round = 0; round < 2; round++) {
+    if (round > 0) await sleep(retryDelayMs);
+    for (const url of API_URLS) {
+      try {
+        const servers = parseCsv(await get(url, 20_000));
+        if (servers.length > 0) return servers;
+        reasons.set(hostOf(url), 'the server list was empty');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        reasons.set(hostOf(url), msg.replace(` from ${url}`, '').replace(/^HTTP 30\d$/, (m) => `${m} (redirected away from the server list)`));
+      }
     }
   }
   throw new Error(
-    `Could not fetch the VPN Gate server list: ${
-      lastErr instanceof Error ? lastErr.message : String(lastErr)
-    }`,
+    `Could not fetch the VPN Gate server list (${[...reasons].map(([h, r]) => `${h}: ${r}`).join('; ')}). Check your internet connection and try ↻ Refresh in a minute.`,
   );
 }

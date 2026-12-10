@@ -35,6 +35,7 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
 - **Installer** (`FreeVPN-OVPN-Loader-Setup-<version>.exe`) with Desktop and Start menu shortcuts and a normal uninstall; the portable zip stays.
 - **Auto-reconnect**: after a drop, the same server is tried again, then the best others in the same country (switch next to the server filter).
 - **New-version notice**: the app tells you when a newer release is on GitHub (it never installs anything by itself).
+- Fix: a failed server-list refresh is retried once and no longer empties the list.
 
 ![Auto-reconnect after a dropped connection](docs/screenshot-auto-reconnect.png)
 

@@ -12,6 +12,9 @@
 
 - **New-version notice**: on start the app asks GitHub which release is the latest and shows a notice with a Download button when a newer version exists. It never downloads or installs anything by itself. "Later" hides the notice for that version.
 
+### Fixes
+- **Server list refresh is sturdier**: if VPN Gate doesn't answer (for example right after OpenVPN installs its network drivers), the app tries every mirror again after a few seconds. If it still fails, it keeps showing the previous list, which you can still connect to, and the log says why for each mirror.
+
 ## Install (pick one)
 **Installer (recommended)**
 1. Download **FreeVPN-OVPN-Loader-Setup-{VERSION}.exe** below and run it.
