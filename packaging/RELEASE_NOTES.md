@@ -8,6 +8,8 @@
 - **OpenVPN included**: no separate download anymore. If OpenVPN isn't on the PC, the app shows **Install OpenVPN**: one click installs the bundled, official **OpenVPN {OPENVPN}** engine with its network drivers (win-dco + tap-windows6), silently and without the OpenVPN GUI. The installer's OpenVPN Inc. signature is checked before it runs. An existing OpenVPN Community install is used as is.
 - **Version shown in the app**: in the header and the window title.
 
+![First run on a PC without OpenVPN: the Install OpenVPN banner](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-install-openvpn.png)
+
 ### Fixes
 - Connecting no longer fails with "Could not protect temporary OpenVPN files" when the app is started from a PowerShell 7 terminal.
 - Cleaner setup messages in the connection log.
