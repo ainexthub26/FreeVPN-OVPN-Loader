@@ -297,8 +297,8 @@ function registerIpc(): void {
       broadcastLog(`[setup] Installing OpenVPN ${msiVersion(msi)??''} (engine + drivers)…`);
       const result=await installBundledOpenVpn(msi,logPath);
       if(result.ok && !locateOpenVpn(APP_ROOT).found) return {ok:false,message:'The installer finished, but openvpn.exe was not found. See the log: '+logPath};
-      broadcastLog(`[setup] ${result.message}${result.ok?'':' Log: '+logPath}`);
-      return result;
+      // The window writes the returned message to the connection log (once).
+      return result.ok?result:{...result,message:`${result.message} Log: ${logPath}`};
     } finally {openvpnInstalling=false;}
   });
 

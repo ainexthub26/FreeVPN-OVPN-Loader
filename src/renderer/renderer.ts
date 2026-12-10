@@ -103,7 +103,7 @@ async function refreshEnv(): Promise<void> {
         btn.textContent = 'Installing… (about a minute)';
         try {
           const r = await api.installOpenVpn();
-          appendLog(`\n[setup] ${r.message}`);
+          appendLog(`[setup] ${r.message}`);
           if (!r.ok) {
             btn.disabled = false;
             btn.textContent = 'Try again';
@@ -115,7 +115,7 @@ async function refreshEnv(): Promise<void> {
         } catch (e) {
           btn.disabled = false;
           btn.textContent = 'Try again';
-          appendLog(`\n[setup] ${(e as Error).message}`);
+          appendLog(`[setup] ${(e as Error).message}`);
         }
       };
     } else {
