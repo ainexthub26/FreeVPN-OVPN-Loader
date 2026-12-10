@@ -3,21 +3,21 @@
   "version": "1.0.4",
   "description": "FreeVPN - OVPN Loader — VPN Gate and secure manual .ovpn profiles (mod of FreeVPN by tohidmalik002)",
   "main": "dist/main/main.js",
-  "author": "tohidmalik002 (https://github.com/tohidmalik002)",
+  "author": "Vladimir Curcin (https://github.com/ainexthub26)",
   "contributors": [
     {
-      "name": "Vladimir Curcin",
-      "url": "https://github.com/ainexthub26"
+      "name": "tohidmalik002 (author of the original FreeVPN)",
+      "url": "https://github.com/tohidmalik002"
     }
   ],
   "license": "GPL-2.0",
-  "homepage": "https://github.com/tohidmalik002/FreeVPN#readme",
+  "homepage": "https://github.com/ainexthub26/FreeVPN-OVPN-Loader#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tohidmalik002/FreeVPN.git"
+    "url": "https://github.com/ainexthub26/FreeVPN-OVPN-Loader.git"
   },
   "bugs": {
-    "url": "https://github.com/tohidmalik002/FreeVPN/issues"
+    "url": "https://github.com/ainexthub26/FreeVPN-OVPN-Loader/issues"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json && node scripts/copy-assets.js",
@@ -79,7 +79,7 @@
         "iproute2",
         "iptables"
       ],
-      "maintainer": "tohidmalik002 <noreply@users.noreply.github.com>",
+      "maintainer": "Vladimir Curcin <ainexthub26@users.noreply.github.com>",
       "afterInstall": "build/linux/after-install.sh",
       "afterRemove": "build/linux/after-remove.sh"
     },
