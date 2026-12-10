@@ -1,6 +1,6 @@
 {
   "name": "freevpn-ovpn-loader",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "FreeVPN - OVPN Loader — VPN Gate and secure manual .ovpn profiles (mod of FreeVPN by tohidmalik002)",
   "main": "dist/main/main.js",
   "author": "Vladimir Curcin (https://github.com/ainexthub26)",

@@ -2,18 +2,13 @@
 
 **Requirements:** Windows 10 or 11, 64-bit, administrator rights. Nothing else to download: OpenVPN {OPENVPN} is included.
 
-![FreeVPN - OVPN Loader connected to a VPN Gate server](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-connected-{VERSION}.png)
+![FreeVPN - OVPN Loader connected to a VPN Gate server](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-connected-1.0.4.png)
 
-## What's new in {VERSION} (since 1.0.3)
-- **Installer**: `FreeVPN-OVPN-Loader-Setup-{VERSION}.exe` installs the app with Desktop and Start menu shortcuts and a normal uninstall in Windows Settings. The portable zip is still here for those who prefer no installation.
-- **Auto-reconnect** (on by default, switch next to the server filter): if a connection drops, the app tries the same server again, then the best other servers in the same country. It never kicks in after you click Disconnect. The log shows each step and ends with "✓ Reconnected … after N s" (or says when it gave up). Your own profiles are retried once; profiles that need a password are left for you to reconnect.
+## What's new in {VERSION}
+- **Connect on start** (off by default; switch next to **Auto-reconnect**): when the app opens, it connects to the last server that worked. If that server is gone from the list or doesn't answer, it tries the best others in the same country, then the fastest. With auto-reconnect on as well, the VPN comes up as soon as you open the app and comes back by itself if a server drops. The log shows each step, starting with "⏻ Connect on start".
+- **Publisher**: Windows Settings › **Apps** and the program's file properties now name the mod's author, **Vladimir Curcin**, as publisher. The original author, [@tohidmalik002](https://github.com/tohidmalik002), stays credited in the app, the license and these notes. Problem reports now go to [this repository's Issues](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/issues).
 
-![Auto-reconnect: after a drop the app connects to the same server again](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-auto-reconnect.png)
-
-- **New-version notice**: on start the app asks GitHub which release is the latest and shows a notice with a Download button when a newer version exists. It never downloads or installs anything by itself. "Later" hides the notice for that version.
-
-### Fixes
-- **Server list refresh is sturdier**: if VPN Gate doesn't answer (for example right after OpenVPN installs its network drivers), the app tries every mirror again after a few seconds. If it still fails, it keeps showing the previous list, which you can still connect to, and the log says why for each mirror.
+Also in this line (since 1.0.4): installer, auto-reconnect and the new-version notice. See [1.0.4](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/tag/v1.0.4).
 
 ## Install (pick one)
 **Installer (recommended)**
@@ -26,8 +21,8 @@
 1. Download **FreeVPN-OVPN-Loader-{VERSION}-win-x64.zip** below and extract it (right-click, **Extract All…**).
 2. Open **FreeVPN - OVPN Loader.exe** and click **Yes** at the admin prompt, then continue from step 3 above. Step-by-step instructions are in `INSTALL.txt` inside the zip.
 
-### Upgrading from 1.0.3 or 1.0.2
-Quit the old version (tray icon, **Quit**), then install or extract the new one. Your saved servers in **My Servers** stay: all versions use the same settings folder (`%APPDATA%\FreeVPN Ovpn Loader`). You can delete the old portable folder afterwards.
+### Upgrading from 1.0.4 or older
+Quit the old version (tray icon, **Quit**), then install or extract the new one. The installer updates an installed 1.0.4 in place. Your saved servers in **My Servers** stay: all versions use the same settings folder (`%APPDATA%\FreeVPN Ovpn Loader`). You can delete the old portable folder afterwards.
 
 ### Uninstalling
 Windows Settings, **Apps**, **FreeVPN - OVPN Loader**, **Uninstall**. Your saved servers and OpenVPN itself are kept; OpenVPN is a separate program with its own entry in Apps.

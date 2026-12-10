@@ -27,9 +27,16 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
 - **OpenVPN included** (1.0.3+): one-click **Install OpenVPN** sets up the bundled official OpenVPN Community
   engine and drivers, so there's nothing to download separately.
 - **Installer, auto-reconnect, new-version notice** (1.0.4+): see [Version history](#version-history).
+- **Connect on start** (1.0.5+): optionally connects to the last server that worked as soon as the app opens.
 - Everything from the original stays: VPN Gate list, Fastest, per-app split tunnel and the tray icon.
 
 ## Version history
+
+**1.0.5**
+- **Connect on start** (off by default, switch next to Auto-reconnect): when the app opens, it connects to the last
+  server that worked; if that server is gone or doesn't answer, it tries the best others in the same country, then the fastest.
+- Windows **Apps** now lists the mod's author, **Vladimir Curcin**, as publisher. The original author, @tohidmalik002,
+  stays credited in the app, the license and this README. Problem reports now go to this repository.
 
 **1.0.4**
 - **Installer** (`FreeVPN-OVPN-Loader-Setup-<version>.exe`) with Desktop and Start menu shortcuts and a normal uninstall; the portable zip stays.
@@ -56,7 +63,7 @@ All downloads: [Releases](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/rel
 ## Author & contact
 
 **Vladimir Curcin** ([@ainexthub26](https://github.com/ainexthub26)), mechanical engineer working in applied AI;
-freelancer: software, AI integration, and audio/video editing for [YouTube](https://www.youtube.com/@SkrivenoZnanje_X).
+freelancer: software, AI integration, and [YouTube](https://www.youtube.com/@SkrivenoZnanje_X) video production with cloud and local AI video generators.
 Open to collaboration. Email: **vladimir.curcin(at)gmail.com** (replace `(at)` with `@`).
 
 ## Install the mod

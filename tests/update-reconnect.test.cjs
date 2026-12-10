@@ -57,3 +57,25 @@ test('auto-reconnect success line names the server and the time it took',async()
  assert.equal(rc.reconnectedMessage({hostName:'vpn.example.com'},300),'✓ Reconnected to vpn.example.com after 1 s.');
  assert.equal(rc.reconnectedMessage(undefined,5000),'✓ Reconnected after 5 s.');
 });
+
+test('connect on start: stored server is read safely',async()=>{
+ const rc=await import(pathToFileURL(path.join(__dirname,'../dist/renderer/reconnect.js')).href);
+ assert.deepEqual(rc.parseSavedServer(JSON.stringify({id:'a1',hostName:'vpn1',ip:'1.2.3.4',countryLong:'Japan'})),{id:'a1',hostName:'vpn1',ip:'1.2.3.4',countryLong:'Japan'});
+ assert.deepEqual(rc.parseSavedServer(JSON.stringify({id:'a1',hostName:'vpn1',ip:'1.2.3.4'})),{id:'a1',hostName:'vpn1',ip:'1.2.3.4',countryLong:''});
+ for(const bad of [null,undefined,'','{bad json','[]','42','null',JSON.stringify({id:'a1',hostName:'vpn1'}),JSON.stringify({id:1,hostName:'vpn1',ip:'1.2.3.4'}),JSON.stringify({id:'a1',hostName:'',ip:'1.2.3.4'}),JSON.stringify({id:'x'.repeat(200),hostName:'h',ip:'1'}),'x'.repeat(3000)])
+  assert.equal(rc.parseSavedServer(bad),null,String(bad).slice(0,40));
+});
+
+test('connect on start: last server first (by id or host+ip), else the fastest',async()=>{
+ const rc=await import(pathToFileURL(path.join(__dirname,'../dist/renderer/reconnect.js')).href);
+ const s=(id,c,h=id,ip='10.0.0.'+id.length)=>({id,countryShort:c,hostName:h,ip});
+ const ranked=[s('us1','US'),s('jp2','JP'),s('kr1','KR'),s('jp1','JP','vpn-jp1','9.9.9.9'),s('jp3','JP'),s('de1','DE'),s('fr1','FR')];
+ let r=rc.startPlan({id:'jp1',hostName:'vpn-jp1',ip:'9.9.9.9',countryLong:'Japan'},ranked);
+ assert.equal(r.remembered.id,'jp1'); assert.deepEqual(r.plan.map(x=>x.id),['jp1','jp2','jp3']);
+ r=rc.startPlan({id:'old-id',hostName:'vpn-jp1',ip:'9.9.9.9',countryLong:'Japan'},ranked);
+ assert.equal(r.remembered.id,'jp1','found again after the list was refreshed');
+ r=rc.startPlan({id:'gone',hostName:'nope',ip:'1.1.1.1',countryLong:''},ranked);
+ assert.equal(r.remembered,null); assert.deepEqual(r.plan.map(x=>x.id),['us1','jp2','kr1','jp1','jp3','de1']);
+ r=rc.startPlan(null,ranked); assert.equal(r.remembered,null); assert.equal(r.plan.length,rc.START_TRIES);
+ r=rc.startPlan(null,[]); assert.deepEqual(r.plan,[]);
+});

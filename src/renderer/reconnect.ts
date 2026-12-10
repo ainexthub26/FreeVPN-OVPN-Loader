@@ -49,3 +49,46 @@ export function reconnectedMessage(
   const secs = Math.max(1, Math.round(elapsedMs / 1000));
   return `✓ Reconnected${where} after ${secs} s.`;
 }
+
+// Connect on start: which server to open the session with.
+
+export interface SavedServer {
+  id: string;
+  hostName: string;
+  ip: string;
+  countryLong: string;
+}
+
+/** Servers tried at start when no remembered server is on the list. */
+export const START_TRIES = 6;
+
+/** The last good server as stored, or null for anything missing, odd or oversized. */
+export function parseSavedServer(raw: string | null | undefined): SavedServer | null {
+  if (typeof raw !== 'string' || raw.length > 2000) return null;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return null; }
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const ok = (x: unknown, max: number) => typeof x === 'string' && x.length > 0 && x.length <= max;
+  if (!ok(o.id, 128) || !ok(o.hostName, 255) || !ok(o.ip, 64)) return null;
+  const countryLong = typeof o.countryLong === 'string' ? o.countryLong.slice(0, 100) : '';
+  return { id: o.id as string, hostName: o.hostName as string, ip: o.ip as string, countryLong };
+}
+
+/**
+ * Servers to try when the app opens: the remembered one first (found by id,
+ * or by host name and address if the list was refreshed), then the same
+ * plan as after a drop. Without a usable memory: the best of the list.
+ */
+export function startPlan<T extends ServerLike & { hostName: string; ip: string }>(
+  saved: SavedServer | null,
+  ranked: T[],
+): { plan: T[]; remembered: T | null } {
+  const remembered = saved
+    ? ranked.find((s) => s.id === saved.id) ??
+      ranked.find((s) => s.hostName === saved.hostName && s.ip === saved.ip) ??
+      null
+    : null;
+  if (remembered) return { plan: reconnectPlan(remembered, ranked), remembered };
+  return { plan: ranked.slice(0, START_TRIES), remembered: null };
+}

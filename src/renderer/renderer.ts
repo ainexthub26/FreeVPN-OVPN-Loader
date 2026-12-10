@@ -1,5 +1,5 @@
 import type { AppEntry, EnvInfo, VpnServer, VpnStatus, ImportedProfile, UpdateInfo } from './global';
-import { isUnexpectedDrop, reconnectPlan, reconnectedMessage, RECONNECT_DELAY_MS } from './reconnect.js';
+import { isUnexpectedDrop, reconnectPlan, reconnectedMessage, RECONNECT_DELAY_MS, parseSavedServer, startPlan } from './reconnect.js';
 
 const api = window.api;
 
@@ -22,6 +22,7 @@ const privacyNotice = $('privacyNotice');
 const privacyAck = $<HTMLButtonElement>('privacyAck');
 const splitToggle = $<HTMLInputElement>('splitTunnel');
 const autoReconnectToggle = $<HTMLInputElement>('autoReconnect');
+const connectOnStartToggle = $<HTMLInputElement>('connectOnStart');
 const updateBanner = $('updateBanner');
 const splitHint = $('splitHint');
 
@@ -52,7 +53,8 @@ function appendLog(line: string): void {
 }
 
 // ---- banner / environment ----
-async function refreshEnv(): Promise<void> {
+/** Shows the setup banner; resolves true when OpenVPN can connect right now. */
+async function refreshEnv(): Promise<boolean> {
   const env: EnvInfo = await api.getEnv();
   if (env.appVersion) {
     $('appVersion').textContent = `v${env.appVersion}`;
@@ -135,7 +137,7 @@ async function refreshEnv(): Promise<void> {
       $('getOpenVpn').onclick = () =>
         api.openExternal('https://openvpn.net/community-downloads/');
     }
-    return;
+    return false;
   }
 
   if (!env.isAdmin) {
@@ -146,10 +148,11 @@ async function refreshEnv(): Promise<void> {
       '<button class="btn btn-sm btn-primary" id="relaunch">Relaunch as admin</button></span>';
     banner.classList.remove('hidden');
     $('relaunch').onclick = () => api.relaunchAsAdmin();
-    return;
+    return false;
   }
 
   banner.classList.add('hidden');
+  return true;
 }
 
 // ---- status ----
@@ -403,6 +406,10 @@ function trackConnection(s: VpnStatus): void {
   if (s.phase !== 'connected' || !lastAttempt) return;
   const isProfile = lastAttempt.kind === 'profile';
   if (isProfile === !!s.profileId) lastConnected = lastAttempt;
+  if (lastConnected === lastAttempt && lastAttempt.kind === 'gate') {
+    const { id, hostName, ip, countryLong } = lastAttempt.server;
+    try { localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ id, hostName, ip, countryLong })); } catch { /* ignore */ }
+  }
 }
 
 function handleDrop(): void {
@@ -438,6 +445,40 @@ function handleDrop(): void {
     if (!failoverActive || !['disconnected', 'error'].includes(currentStatus.phase)) return;
     connectNextCandidate();
   }, RECONNECT_DELAY_MS);
+}
+
+// ---- connect on start ----
+const CONNECT_ON_START_KEY = 'freevpn-ovpn-loader.connectOnStart';
+const LAST_SERVER_KEY = 'freevpn-ovpn-loader.lastServer';
+try { connectOnStartToggle.checked = localStorage.getItem(CONNECT_ON_START_KEY) === '1'; } catch { connectOnStartToggle.checked = false; }
+connectOnStartToggle.onchange = () => {
+  try { localStorage.setItem(CONNECT_ON_START_KEY, connectOnStartToggle.checked ? '1' : '0'); } catch { /* ignore */ }
+};
+
+/** Once per app start: connect to the last good server, or the fastest. */
+function connectOnStart(ready: boolean): void {
+  if (!connectOnStartToggle.checked) return;
+  if (!ready) {
+    appendLog('\n⏻ Connect on start skipped: OpenVPN is not ready yet (see the banner above).');
+    return;
+  }
+  if (currentStatus.phase !== 'disconnected' || failoverActive) return; // already busy or connected
+  let saved = null;
+  try { saved = parseSavedServer(localStorage.getItem(LAST_SERVER_KEY)); } catch { /* ignore */ }
+  const { plan, remembered } = startPlan(saved, rankedCandidates());
+  if (plan.length === 0) {
+    appendLog('\n⏻ Connect on start skipped: no servers loaded. Hit ↻ Refresh and connect.');
+    return;
+  }
+  reconnectingSince = null;
+  failoverQueue = plan;
+  failoverActive = true;
+  appendLog(
+    remembered
+      ? `\n⏻ Connect on start: last server first (${remembered.countryLong} · ${remembered.hostName}), up to ${plan.length} tries…`
+      : `\n⏻ Connect on start: trying up to ${plan.length} fastest servers…`,
+  );
+  connectNextCandidate();
 }
 
 const AUTO_RECONNECT_KEY = 'freevpn-ovpn-loader.autoReconnect';
@@ -732,8 +773,11 @@ importBtn.onclick=async()=>{
 
 // initial load
 loadImported().catch(profileError);
-refreshEnv();
-loadServers();
+const envReady = refreshEnv().catch(() => false);
+const serversLoaded = loadServers();
 updateAppsSummary();
-api.getStatus().then(renderStatus);
+const statusKnown = api.getStatus().then(renderStatus);
+Promise.all([envReady, serversLoaded, statusKnown])
+  .then(([ready]) => connectOnStart(ready))
+  .catch(() => { /* the start is best-effort; errors already shown */ });
 checkForNewVersion();
