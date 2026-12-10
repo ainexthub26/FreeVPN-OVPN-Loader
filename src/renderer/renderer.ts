@@ -459,7 +459,7 @@ connectOnStartToggle.onchange = () => {
 function connectOnStart(ready: boolean): void {
   if (!connectOnStartToggle.checked) return;
   if (!ready) {
-    appendLog('\n⏻ Connect on start skipped: OpenVPN is not ready yet (see the banner above).');
+    appendLog('\n▶ Connect on start skipped: OpenVPN is not ready yet (see the banner above).');
     return;
   }
   if (currentStatus.phase !== 'disconnected' || failoverActive) return; // already busy or connected
@@ -467,7 +467,7 @@ function connectOnStart(ready: boolean): void {
   try { saved = parseSavedServer(localStorage.getItem(LAST_SERVER_KEY)); } catch { /* ignore */ }
   const { plan, remembered } = startPlan(saved, rankedCandidates());
   if (plan.length === 0) {
-    appendLog('\n⏻ Connect on start skipped: no servers loaded. Hit ↻ Refresh and connect.');
+    appendLog('\n▶ Connect on start skipped: no servers loaded. Hit ↻ Refresh and connect.');
     return;
   }
   reconnectingSince = null;
@@ -475,8 +475,8 @@ function connectOnStart(ready: boolean): void {
   failoverActive = true;
   appendLog(
     remembered
-      ? `\n⏻ Connect on start: last server first (${remembered.countryLong} · ${remembered.hostName}), up to ${plan.length} tries…`
-      : `\n⏻ Connect on start: trying up to ${plan.length} fastest servers…`,
+      ? `\n▶ Connect on start: last server first (${remembered.countryLong} · ${remembered.hostName}), up to ${plan.length} tries…`
+      : `\n▶ Connect on start: trying up to ${plan.length} fastest servers…`,
   );
   connectNextCandidate();
 }

@@ -5,7 +5,7 @@
 ![FreeVPN - OVPN Loader connected to a VPN Gate server](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-connected-1.0.4.png)
 
 ## What's new in {VERSION}
-- **Connect on start** (off by default; switch next to **Auto-reconnect**): when the app opens, it connects to the last server that worked. If that server is gone from the list or doesn't answer, it tries the best others in the same country, then the fastest. With auto-reconnect on as well, the VPN comes up as soon as you open the app and comes back by itself if a server drops. The log shows each step, starting with "⏻ Connect on start".
+- **Connect on start** (off by default; switch next to **Auto-reconnect**): when the app opens, it connects to the last server that worked. If that server is gone from the list or doesn't answer, it tries the best others in the same country, then the fastest. With auto-reconnect on as well, the VPN comes up as soon as you open the app and comes back by itself if a server drops. The log shows each step, starting with "▶ Connect on start".
 - **Publisher**: Windows Settings › **Apps** and the program's file properties now name the mod's author, **Vladimir Curcin**, as publisher. The original author, [@tohidmalik002](https://github.com/tohidmalik002), stays credited in the app, the license and these notes. Problem reports now go to [this repository's Issues](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/issues).
 
 Also in this line (since 1.0.4): installer, auto-reconnect and the new-version notice. See [1.0.4](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/tag/v1.0.4).
