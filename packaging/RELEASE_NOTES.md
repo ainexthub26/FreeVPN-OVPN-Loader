@@ -2,11 +2,14 @@
 
 **Requirements:** Windows 10 or 11, 64-bit, administrator rights. Nothing else to download: OpenVPN {OPENVPN} is included.
 
-![FreeVPN - OVPN Loader connected to a VPN Gate server](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-connected.png)
+![FreeVPN - OVPN Loader connected to a VPN Gate server](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-connected-{VERSION}.png)
 
 ## What's new in {VERSION} (since 1.0.3)
 - **Installer**: `FreeVPN-OVPN-Loader-Setup-{VERSION}.exe` installs the app with Desktop and Start menu shortcuts and a normal uninstall in Windows Settings. The portable zip is still here for those who prefer no installation.
 - **Auto-reconnect** (on by default, switch next to the server filter): if a connection drops, the app tries the same server again, then the best other servers in the same country. It never kicks in after you click Disconnect. Your own profiles are retried once; profiles that need a password are left for you to reconnect.
+
+![Auto-reconnect: after a drop the app connects to the same server again](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-auto-reconnect.png)
+
 - **New-version notice**: on start the app asks GitHub which release is the latest and shows a notice with a Download button when a newer version exists. It never downloads or installs anything by itself. "Later" hides the notice for that version.
 
 ## Install (pick one)

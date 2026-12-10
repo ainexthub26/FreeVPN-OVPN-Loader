@@ -6,7 +6,7 @@ On top of the free VPN Gate server list, it lets you **import your own `.ovpn` p
 
 **[Download the mod for Windows](https://github.com/ainexthub26/FreeVPN-OVPN-Loader/releases/latest)** · [What this mod adds](#what-this-mod-adds) · [Version history](#version-history) · [Install the mod](#install-the-mod)
 
-![FreeVPN - OVPN Loader 1.0.3 connected to a VPN Gate server in Japan](docs/screenshot-connected.png)
+![FreeVPN - OVPN Loader connected to a VPN Gate server in Japan](docs/screenshot-connected-1.0.4.png)
 
 License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upstream `28ee69b` (v0.2.0)
 
@@ -35,6 +35,8 @@ License: GPL-2.0 (same as the original) · Platform: Windows 10/11 · Base: upst
 - **Installer** (`FreeVPN-OVPN-Loader-Setup-<version>.exe`) with Desktop and Start menu shortcuts and a normal uninstall; the portable zip stays.
 - **Auto-reconnect**: after a drop, the same server is tried again, then the best others in the same country (switch next to the server filter).
 - **New-version notice**: the app tells you when a newer release is on GitHub (it never installs anything by itself).
+
+![Auto-reconnect after a dropped connection](docs/screenshot-auto-reconnect.png)
 
 **1.0.3**
 - OpenVPN included: one-click **Install OpenVPN** sets up the bundled official OpenVPN Community engine and drivers.
