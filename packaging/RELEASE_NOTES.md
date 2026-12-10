@@ -6,7 +6,7 @@
 
 ## What's new in {VERSION} (since 1.0.3)
 - **Installer**: `FreeVPN-OVPN-Loader-Setup-{VERSION}.exe` installs the app with Desktop and Start menu shortcuts and a normal uninstall in Windows Settings. The portable zip is still here for those who prefer no installation.
-- **Auto-reconnect** (on by default, switch next to the server filter): if a connection drops, the app tries the same server again, then the best other servers in the same country. It never kicks in after you click Disconnect. Your own profiles are retried once; profiles that need a password are left for you to reconnect.
+- **Auto-reconnect** (on by default, switch next to the server filter): if a connection drops, the app tries the same server again, then the best other servers in the same country. It never kicks in after you click Disconnect. The log shows each step and ends with "✓ Reconnected … after N s" (or says when it gave up). Your own profiles are retried once; profiles that need a password are left for you to reconnect.
 
 ![Auto-reconnect: after a drop the app connects to the same server again](https://raw.githubusercontent.com/ainexthub26/FreeVPN-OVPN-Loader/v{VERSION}/docs/screenshot-auto-reconnect.png)
 

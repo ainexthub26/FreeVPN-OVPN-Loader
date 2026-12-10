@@ -39,3 +39,13 @@ export function reconnectPlan<T extends ServerLike>(lost: T, ranked: T[], max = 
   const elsewhere = others.filter((s) => s.countryShort !== lost.countryShort);
   return [same, ...sameCountry, ...elsewhere].slice(0, Math.max(1, max));
 }
+
+/** Log line once auto-reconnect has brought the tunnel back. */
+export function reconnectedMessage(
+  server: { countryLong?: string; hostName?: string } | undefined,
+  elapsedMs: number,
+): string {
+  const where = server?.hostName ? ` to ${server.countryLong ? `${server.countryLong} · ` : ''}${server.hostName}` : '';
+  const secs = Math.max(1, Math.round(elapsedMs / 1000));
+  return `✓ Reconnected${where} after ${secs} s.`;
+}

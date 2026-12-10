@@ -1,5 +1,5 @@
 import type { AppEntry, EnvInfo, VpnServer, VpnStatus, ImportedProfile, UpdateInfo } from './global';
-import { isUnexpectedDrop, reconnectPlan, RECONNECT_DELAY_MS } from './reconnect.js';
+import { isUnexpectedDrop, reconnectPlan, reconnectedMessage, RECONNECT_DELAY_MS } from './reconnect.js';
 
 const api = window.api;
 
@@ -262,6 +262,7 @@ function renderRows(): void {
       const idx = Number(b.dataset.i);
       b.onclick = () => {
         failoverActive = false; // manual pick cancels any Quick Connect in progress
+        reconnectingSince = null;
         connectTo(rows[idx]);
       };
     }
@@ -306,11 +307,14 @@ function updateFastestBtn(): void {
 // Auto-failover: VPN Gate servers are often dead, so "Fastest" walks down the
 // ranked list until one actually connects.
 let failoverQueue: VpnServer[] = [];
+/** Set while auto-reconnect is bringing a dropped tunnel back (epoch ms of the drop). */
+let reconnectingSince: number | null = null;
 let failoverActive = false;
 let failoverAwaiting = false; // waiting on the current attempt's result
 const FAILOVER_TRIES = 6;
 
 async function connectFastest(): Promise<void> {
+  reconnectingSince = null;
   const ranked = rankedCandidates();
   if (ranked.length === 0) {
     appendLog('No servers available to connect.');
@@ -329,6 +333,11 @@ function connectNextCandidate(): void {
   const next = failoverQueue.shift();
   if (!next) {
     failoverActive = false;
+    if (reconnectingSince !== null) {
+      reconnectingSince = null;
+      appendLog('✗ Auto-reconnect gave up: none of the servers answered. Pick another server or hit ↻ Refresh.');
+      return;
+    }
     appendLog('⚡ All candidates failed. Hit ↻ Refresh for a fresh server list and retry.');
     return;
   }
@@ -379,6 +388,10 @@ let lastAttempt: Attempt | null = null;
 let lastConnected: Attempt | null = null;
 
 function trackConnection(s: VpnStatus): void {
+  if (s.phase === 'connected' && reconnectingSince !== null) {
+    appendLog(reconnectedMessage(s.server, Date.now() - reconnectingSince));
+    reconnectingSince = null;
+  }
   if (s.phase !== 'connected' || !lastAttempt) return;
   const isProfile = lastAttempt.kind === 'profile';
   if (isProfile === !!s.profileId) lastConnected = lastAttempt;
@@ -392,6 +405,7 @@ function handleDrop(): void {
     return;
   }
   if (lost.kind === 'profile') {
+    if (!lost.profile.requiresAuth) reconnectingSince = Date.now();
     if (lost.profile.requiresAuth) {
       appendLog(`\n↻ Connection dropped. "${lost.profile.name}" needs your password: connect it again in My Servers.`);
       return;
@@ -401,11 +415,13 @@ function handleDrop(): void {
       if (currentStatus.phase !== 'disconnected' || lastConnected !== lost) return;
       lastAttempt = lost;
       api.connectImported(lost.profile.id).catch((err) => {
+        reconnectingSince = null;
         appendLog(`Auto-reconnect failed: ${err instanceof Error ? err.message : String(err)}`);
       });
     }, RECONNECT_DELAY_MS);
     return;
   }
+  reconnectingSince = Date.now();
   const plan = reconnectPlan(lost.server, rankedCandidates());
   failoverQueue = plan;
   failoverActive = true;
@@ -452,6 +468,7 @@ refreshBtn.onclick = () => {
 };
 disconnectBtn.onclick = () => {
   failoverActive = false;
+  reconnectingSince = null;
   api.disconnect();
 };
 fastestBtn.onclick = () => connectFastest();
@@ -686,13 +703,13 @@ function renderImported():void {
       const p=importedProfiles[Number(button.dataset.i)];
       try {
         if(button.dataset.action==='connect') {
-          failoverActive=false;
+          failoverActive=false; reconnectingSince=null;
           lastAttempt={kind:'profile',profile:p};
           const input=p.requiresAuth?await profileInput(true,''):null;
           if(p.requiresAuth&&!input)return;
           try { await api.connectImported(p.id,input?{username:input.first,password:input.second}:undefined); }
           finally { if(input){input.first='';input.second='';} }
-        } else if(button.dataset.action==='disconnect') {failoverActive=false;await api.disconnect();}
+        } else if(button.dataset.action==='disconnect') {failoverActive=false;reconnectingSince=null;await api.disconnect();}
         else if(button.dataset.action==='rename') {const input=await profileInput(false,p.name);if(input){await api.renameImported(p.id,input.first);await loadImported();}}
         else if(button.dataset.action==='delete') {if(await api.deleteImported(p.id))await loadImported();}
       } catch(err){profileError(err);} finally {manualPending=false;renderImported();}

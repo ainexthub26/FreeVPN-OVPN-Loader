@@ -50,3 +50,10 @@ test('auto-reconnect: only a real drop counts; same server first, then same coun
  assert.deepEqual(rc.reconnectPlan(s('de1','DE'),ranked).map(x=>x.id),['de1','us1','jp2'],'lost server no longer listed');
  assert.deepEqual(rc.reconnectPlan(s('jp1','JP'),[],3).map(x=>x.id),['jp1']);
 });
+
+test('auto-reconnect success line names the server and the time it took',async()=>{
+ const rc=await import(pathToFileURL(path.join(__dirname,'../dist/renderer/reconnect.js')).href);
+ assert.equal(rc.reconnectedMessage({countryLong:'Japan',hostName:'vpn891849150'},8200),'✓ Reconnected to Japan · vpn891849150 after 8 s.');
+ assert.equal(rc.reconnectedMessage({hostName:'vpn.example.com'},300),'✓ Reconnected to vpn.example.com after 1 s.');
+ assert.equal(rc.reconnectedMessage(undefined,5000),'✓ Reconnected after 5 s.');
+});
